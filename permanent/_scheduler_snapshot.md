@@ -1,6 +1,6 @@
 # 定时任务 · 四执行面现状快照
 
-> 由 `brain/.tools/scheduler_snapshot.py` 生成于 2026-11-19T22:41:53-08:00（triggered_by=manual），**只读**。
+> 由 `brain/.tools/scheduler_snapshot.py` 生成于 2026-11-30T05:25:53-08:00（triggered_by=manual），**只读**。
 
 > **本文件纳入 git；跑完 `git diff` 即知自上次快照以来什么变了** —— 无论改动来自 Doctor、别的会话还是 CC 自己。
 
@@ -43,21 +43,29 @@
 
 ✅ ✅ 不存在
 
-## 面③ launchd（源 4 · 装机 9）
+## 面③ launchd（源 4 · 装机 12）
 
 | Label | 排期 | 已加载 | last exit | 装机 mtime |
 |---|---|---|---|---|
+| `com.brain.transcript-ingest` | {"Hour": 3, "Minute": 40} | True | (never exited) | 2026-11-19 22:57 |
 | `com.eal.postevent-native` | — | True | 0 | 2026-11-17 03:58 |
 | `com.fuxi4ai.audit-harness.dispatch` | — | True | 0 | 2026-10-10 09:53 |
 | `com.google.GoogleUpdater.wake` | — | False | — | 2026-07-01 09:22 |
 | `com.google.keystone.agent` | — | False | — | 2026-07-01 09:22 |
 | `com.google.keystone.xpcservice` | — | False | — | 2026-07-01 09:22 |
-| `com.zhuzhao.ipo-rolling` | {"Hour": 9, "Minute": 0} | True | 0 | 2026-10-14 00:14 |
-| `com.zhuzhao.marketdata` | [{"Weekday": 1, "Hour": 2, "Minute": 30}, {"Weekday": 2, "Hour": 2, "Minute": 30}, {"Weekday": 3, "Hour": 2, "Minute": 30}, {"Weekday": 4, "Hour": 2, "Minute": 30}, {"Weekday": 5, "Hour": 2, "Minute": 30}] | True | 0 | 2026-10-14 00:14 |
-| `com.zhuzhao.usclose` | [{"Weekday": 1, "Hour": 14, "Minute": 0}, {"Weekday": 2, "Hour": 14, "Minute": 0}, {"Weekday": 3, "Hour": 14, "Minute": 0}, {"Weekday": 4, "Hour": 14, "Minute": 0}, {"Weekday": 5, "Hour": 14, "Minute": 0}] | True | 0 | 2026-10-14 00:14 |
+| `com.nn.dashboard` | — | True | (never exited) | 2026-11-24 21:18 |
+| `com.nn.transcript-ingest` | {"Hour": 3, "Minute": 40} | True | (never exited) | 2026-11-24 19:21 |
+| `com.zhuzhao.ipo-rolling` | {"Hour": 9, "Minute": 0} | True | (never exited) | 2026-10-14 00:14 |
+| `com.zhuzhao.marketdata` | [{"Weekday": 1, "Hour": 2, "Minute": 30}, {"Weekday": 2, "Hour": 2, "Minute": 30}, {"Weekday": 3, "Hour": 2, "Minute": 30}, {"Weekday": 4, "Hour": 2, "Minute": 30}, {"Weekday": 5, "Hour": 2, "Minute": 30}] | True | (never exited) | 2026-10-14 00:14 |
+| `com.zhuzhao.usclose` | [{"Weekday": 1, "Hour": 14, "Minute": 0}, {"Weekday": 2, "Hour": 14, "Minute": 0}, {"Weekday": 3, "Hour": 14, "Minute": 0}, {"Weekday": 4, "Hour": 14, "Minute": 0}, {"Weekday": 5, "Hour": 14, "Minute": 0}] | True | (never exited) | 2026-10-14 00:14 |
 | `netdisk_service` | — | False | — | 2025-03-15 02:42 |
 
 ✅ 源与装机全部一致
+
+**⏱ 应跑未跑 / 无法判定（按排期推算最近应点火时刻 × stdout mtime）：**
+- ⚠ `com.zhuzhao.ipo-rolling` — **应跑未跑**——最近应点火 2026-11-29 09:00，但 stdout 文件不存在（/Users/lunarabbit/Library/Logs/com.zhuzhao.ipo-rolling-stdout.log）；机器状态：机器在 exp 之后才开机（2026-11-30 00:34）
+- 🔴 `com.zhuzhao.marketdata` — **应跑未跑**——最近应点火 2026-11-30 02:30，但 stdout 文件不存在（/Users/lunarabbit/Library/Logs/com.zhuzhao.marketdata-stdout.log）；机器状态：exp 前最后事件＝2026-11-30 00:34 Start（机器在运行）
+- ⚠ `com.zhuzhao.usclose` — **应跑未跑**——最近应点火 2026-11-27 14:00，但 stdout 文件不存在（/Users/lunarabbit/Library/Logs/com.zhuzhao.usclose-stdout.log）；机器状态：机器在 exp 之后才开机（2026-11-30 00:34）
 
 ## 面④ crontab
 
