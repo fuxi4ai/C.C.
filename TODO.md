@@ -2,7 +2,7 @@
 title: Brain Vault TODO
 tags: [todo]
 created: 2026-05-14
-updated: 2026-11-26
+updated: 2026-11-30
 status: active
 type: log
 ---
@@ -10,6 +10,7 @@ type: log
 # TODO
 
 ## 待办
+- [ ] **云端班次 · 换机后首班实测与收尾（2026-11-30 挂 · 源 `logs/2026-11-30-换机后云端班次重绑与启用.md` · 司南 ERR-20261130-001）**：① UTC 17:20（PT 09:20）复查首班——Guanxing fed daily／Risk daily alarm weekly／课件入库／Refresh risk daily 的 `last_fired_at` 前进且未被 device_absent 重挂＝新机绑定生效；被重挂而 Mac 当时醒着＝绑定仍指旧机（疑新旧机同名），请 Doctor 在新机 app 对各班关开「Require this computer」。② ERR-20261130-001 巡检判据改法待 Doctor 裁。③ 真相层（原始会话）抽取自 2026-11-27 起未跑：查新机 launchd `com.brain.transcript-ingest`。④ fuxi SSH 未核（仅 DVA 线）。
 - [ ] **风险日报 · 独立发布班首测回读，三页都过再改构建班（2026-11-26 挂 · 源 `logs/2026-11-26-风险日报发布链改班与独立发布班.md` · 坑库 NOTE-20261125-003）**：① 11-26 PT 09:30／09:40／09:50 三个发布班（`trig_01EhXf7zpFf9JfDGHu2cs1jZ`／`trig_01ES4aeCNKsTXEEXwWCzWhDe`／`trig_01VS7ULJ721dFDmx13wCGcKp`）首班后回读三处：简报各一行、待推队列有无 `risk-daily-publish-*` 行、三个目录 `published.json` 与 `manifest.json` 的 sha。② 三页都「已发布」或「未变·跳过」→ 按 `references/scheduled-live-mirror/staging/risk-daily-publish_建班指令卡_2026-11-25.md` 第 5 步改构建班提示词，回读应为 `98fc031b10d0c4c7`；有失败 → 构建班不动，回报 Code 侧，新班停不停由 Doctor 定。③ 11-25 夜 AI 班试跑（session `cse_0149oKHrdg1LjHV7QqETENLG`）在盘上没留结果；首班后仍无痕迹就当静默失败查转录。
 - [ ] **风险日报 · 读数库门禁与留存末条收尾（2026-11-26 挂 · 源 `logs/2026-11-26-风险日报留存取末条与读数库门禁.md`）**：① 线上班 `refresh-risk-daily` 第 3 步「读数库写入检查」待首次自然班回读——简报应有 `READINGS_STORE=ok` 一行，不是 ok 应在首行红字；② 其余留存文件仍「同日只留首条」：`temp_history`、`erp_atom_history`、`erp_zone_alerts`，`turnover_state_history` 未核——改不改待 Doctor 定（重做口径与高位状态已改末条）；③ 门禁已知限制（独立核验 PASS_WITH_LIMITS）：副本放在 `fakeroot/Claude/Projects/Financial/风险日报` 且 Database 链真库时第二层可绕过、启动器检查正则只认单行启动，暂记不修。
 - [ ] **brain-anchors · L24 taste 备份路径过时，并入下次改 anchors 时发布（2026-11-23 挂 · 源 /conch Vault · Doctor 定「并入下次改 anchors 时」）**：`brain/.skills/brain-anchors/SKILL.md` 与 `portable/skills/brain-anchors/SKILL.md` L24「可加载 `Vault/taste-skills/`」应为 `Vault/archived/taste-skills/`（emil 半边已改）；改技能正文走 `skill_release.py` 发布流程，单为此一处不单独发布。

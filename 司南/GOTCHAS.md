@@ -2,7 +2,7 @@
 title: 司南 · GOTCHAS（已知坑）
 tags: [司南, gotchas]
 created: 2026-05-14
-updated: 2026-11-14
+updated: 2026-11-30
 status: active
 type: resource
 project: 司南
@@ -122,3 +122,14 @@ project: 司南
 **修复/建议修法**: 甲 · 写法侧——落签时把旧状态移到下一行「**沿革**:」，状态行只留当前 mark（不改生成器、不改设计初衷）；乙 · 生成器侧——状态行若含「← 原」/「原：」分隔，只取分隔符之前的部分判 mark。二者取一，归 Doctor 裁；本条只登记。
 **来源**: 2026-11-05 五维审计（审计员 D 发现 · 独立复核 ① 第 15 项确认非本批回归）。
 
+## [ERR-20261130-001] 巡检班「云端任务体检」判据对平台挂起失明：device_absent 挂起时 enabled 被置 false，四条判据全部绕过
+**状态**: 🔄 待修复（判据改法待 Doctor 裁；巡检班 prompt 改动走 Doctor 终端 SHA 往返）
+**优先级**: 🟡 中
+**触发场景**: 2026-11-30 换机后核查：28 个云端班次中 19 个处于 `enabled=false` ＋ `suspension_reason=device_absent`（平台到点找不到绑定设备即停用，各班 `updated_at` 与排期时刻吻合），最早自 11-28 起停摆；巡检班 `Scheduler weekly audit` 自身也在其列。
+**硬证据/最小复现**: ① `list_triggers` 实读 19 班字段：`enabled=false`、`suspension_reason="device_absent"`、`last_run.status=ROUTINE_RUN_STATUS_SUCCEEDED`；② 云端巡检班 prompt「0. 云端任务体检」第 2 步四条判据：(a) `enabled=true` 且 `suspension_reason` 非空；(b) `last_run.status` 非 SUCCEEDED；(c) `enabled=true`、日频/周频且 `last_fired_at` 缺失或超 8 天；(d) `enabled=true` 且 `next_run_at` 早于当前 1 小时以上——(a)(c)(d) 均以 `enabled=true` 为前提，(b) 因 last_run 均为 SUCCEEDED 不命中；③ `list_triggers` 工具说明：`suspension_reason` 非空＝平台暂挂，`suspension_reason` 与 `ended_reason` 都空才是用户手动停用。
+**根因**: 判据假设「平台挂起时 enabled 仍为 true、挂起原因非空」，实际平台挂起会把 enabled 置 false；判据把 `enabled=false` 整体当成用户主动停用而跳过，恰好排除了最该报的状态。
+**影响面**: 所有因设备离线／换机被平台挂起的云端班次，巡检静默不报；巡检班自身被挂起时整条告警链失效，只剩 /resume 快照新鲜度这一层兜底。
+**修复/建议修法**: 甲 · 判据 (a) 改为「`suspension_reason` 非空（不论 enabled）」；乙 · 另加一条「`enabled=false` 且 `suspension_reason` 或 `ended_reason` 非空」单列为平台停用；丙 · /resume 的兜底同步加一次 `list_triggers` 挂起扫描。取舍归 Doctor。
+**预防门禁**: 改判据后用一条 `enabled=false`＋`device_absent` 的负向样例验证必报。
+**同族**: 「告警的触发条件恰好排除最隐蔽的形态」——通用教训 G-X71「单点缺陷修完必须扫『同一成因还产出过什么』——尤其当它是靠告警发现的，因为告警本身可能有盲区」（历史层）同族，跨项目第二例 → 应升格通用教训（待 /consolidate，不自行闭环）。
+**来源**: logs/2026-11-30-换机后云端班次重绑与启用.md（`list_triggers` 实读 ＋ 云端巡检班 prompt 实读）。
