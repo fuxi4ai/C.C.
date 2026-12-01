@@ -165,7 +165,8 @@ project: 司南
 **状态**: ✅ 已修复（2026-11-30 Doctor 验收通过格式缺口修复 · 独立复核 PASS_WITH_LIMITS · 提交 `ad7ebe01`；本条主体与格式缺口均已闭）
 
 ## [ERR-20261201-001] 新建发布班首次手动试跑零产出：平台记 SUCCEEDED，盘上无产物、无待推登记、托管页未前进，会话在第 2 步拆分器之前即停
-**状态**: 🔄 已修待验（2026-12-01 根因已核：设备侧未给本班授权文件夹；Doctor 约 16:56Z 在桌面 app 补挂 4 班，17:31–17:50Z 四班运行实读均已挂上，见文末「修复回读」追记；待未参与实施方代签）
+**状态**: ✅ 已修复（2026-12-01 Doctor 验收：Doctor 约 16:56Z 在桌面 app 给 4 个发布班补挂 Documents，17:31–17:50Z 四班运行实读均已挂上；文件侧两轮独立复核 PASS_WITH_LIMITS，运行日志部分由 Doctor 验收）
+**沿革**: 🔄 待修复（12-01 登记）→ 根因已核（设备侧未授权文件夹）→ 已修待验（补挂后回读）→ ✅（Doctor 验收）
 **优先级**: 🟡 中
 **触发场景**: 2026-12-01 交互会话按建班指令卡第 5 步试跑龙鱼个股库发布班 `longyu-stock-library-publish`（`trig_01CMXxL5488hU9xpjLGmrhnc`）。08:09Z 调 `fire_trigger`，调用在设备运行批准处阻塞到 08:47Z 才返回「run approved」；会话 08:47:22Z 开跑。
 **硬证据/最小复现**: ① `list_triggers` 实读 last_run：fired 08:47:22Z、finished 08:47:25Z、`ROUTINE_RUN_STATUS_SUCCEEDED`；② 至 09:22Z（35 分钟）`brain/.tmp/artifact-publish/longyu-stock-library/` 下 manifest.json、published.json 未重写（published ts 仍 06:43:25Z）、`pending-artifact-push.jsonl` 无 `task=longyu-stock-library-publish` 行、`get_artifact` 版本仍 `1796107405-fb33`；③ 对照：交互会话 09:22Z 以整挂 Documents 同构路径手跑拆分器 `split ok · artifact 173829 chars sha d2b0f1ea · source sha a0e50762`、exit 0，assets 与 hosted_assets 一致——拆分器与新数据无碍。拆分器失败按提示词会登记待推，而待推无行，推断会话停在第 1 步或某个需人工批准的工具上（推断，未核）。独立复核（未参与实施的 subagent）PASS_WITH_LIMITS。
@@ -190,3 +191,4 @@ project: 司南
 - `longyu-stock-library-publish` `cse_0149oKHsvDTPgAWeoQThvSXX`（Doctor 批准后 CC 17:47Z 手动触发，这次调用即时返回、未卡设备批准）：拆分器 `split ok` · sha `d2b0f1ea` · records 131；首次 publish 因未看过线上版被拒，会话对比后原样重发成功 → 托管页 Version 3 `1796147331-68d7`（CC 用 `get_artifact` 回读一致），`published.json` sha＝manifest `d2b0f1ea…`，ts 17:48:57Z（CC 本机 cat 回读一致）。
 - 结论（实读）：「Add folder」修好了设备侧授权，原推断成立。线上 `assets/c96e0501cf746a45.jpg` 仍在（独立复核者 `list_files` 实读，sha 与 hosted_assets.json 一致）；未核：线上 index.html sha `75249d68…`（254130 字节）与本地 artifact.html `d2b0f1ea…`（253584 字节）不同，推断为服务端发布时改写外层包装或 title，未核，故「published sha＝manifest」只证明本地链自洽；dream 班要到 12-02 12:30Z 自然运行才能确认。
 - **复核（2026-12-01 · 未参与实施的 subagent，两轮）**：第一轮 FAIL（指出「失败运行均无此提示」与前条追记矛盾、时间范围写成 17:48Z），实施者重读试跑与 11-30 ai 班日志后订正；第二轮 PASS_WITH_LIMITS：盘上 sha／ts、待推队列、托管页版本与背景图逐项实读一致。限制：subagent 加载不了 `RemoteTrigger`，运行日志部分（各会话首个 `device_bash` 成功、`split ok`）无法独立重放，待 Doctor 验收后才能改 ✅。
+- **验收（2026-12-01 · Doctor）**：修复回读的运行日志部分经 Doctor 验收通过，状态改 ✅。dream 班（ERR-20261130-002）不在本条范围，待 12-02 12:30Z 自然运行回读。
