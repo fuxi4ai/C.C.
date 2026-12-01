@@ -13,10 +13,10 @@ description: X 看板每日自动重推——18:00 PT 先增量提取抖音要�
 ## 背景（自包含）
 
 - 生成器真源：`Documents/Claude/Projects/Financial/X-Board/gen_xboard_artifact.py`（无 git·v4 起抖音两列改读主库 `Database/Douyin/DVA-Inventory/videos.sqlite3`（mode=ro/query_only）+ 字幕 alias SHA 去重 + points 绑定 transcript_sha256 + 页面标注镜像 run_id/published_at 与 >3 天未回流告警）。输出 `Documents/Claude/Projects/Financial/X-Board/xboard-artifact.html`。
-- 要点提取器：`Documents/Claude/Projects/Financial/X-Board/extract_points.py`（v2 起发布时间改主库 published_at、缓存落 transcript_sha256）——只提机制锚（2026-08-22 北京日）之后发布的新视频要点，缓存 `X-Board/points/{aweme}.json`；存量篇一律不补（Doctor 2026-08-22 裁「不需要补之前的」）；详情页有要点显示要点、无要点（或被 sha 绑定隐藏）回退 260 字开头（生成器已实现）。
+- 要点提取器：`Documents/Claude/Projects/Financial/X-Board/extract_points.py`（v2 起发布时间改主库 published_at、缓存落 transcript_sha256）——只提机制锚（2026-08-22 北京日）之后发布的新视频要点，缓存 `X-Board/points/{aweme}.json`；存量篇一律不补（Doctor 2026-08-22 裁「不需要补之前的」；例外：2026-11-30 新接入的资管阿宝(宏观版) 由 Doctor 单次授权回补最近 8 条，提取器 `AUTHOR_SINCE` 把该作者起点钉在 2026-09-20，本班照常 `--new-only` 即可）；详情页有要点显示要点、无要点（或被 sha 绑定隐藏）回退 260 字开头（生成器已实现）。
 - 要点录入器：`Documents/Claude/Projects/Financial/X-Board/ingest_points.py`——把 points 缓存单向发布到 fuxi `E:\AI\DVA\data\Reports\<作者>\_xboard\`（VV 契约 §六：current.json + _generations 不可变代 + manifest；verify_xboard.py 随推送在 fuxi 侧做 loader 口径复算校验；幂等=条目幂等键集合与上次一致则 no-op；fail-closed）。**录入失败不阻塞看板**（要点照常在 Mac 缓存、看板正常重推，把失败原因写进回报）。
 - 生成器/提取器/录入器 ROOT 自动探测：XBOARD_ROOT env → `/sessions/*/mnt/Documents` glob → `~/Documents`。若探测失败会报「无法定位 Documents 根目录」并 exit——此时不推 artifact，报告失败即可。
-- 数据源：X 侧快照 `Codex/科技资讯看板/app/generated/public-snapshot.json`（05:30/17:30 PT 两场刷新，18:00 班吃的是 17:30 晚场）+ 抖音两列（老毛聊交易/投知君君买方视角）走 `Database/Douyin/` 镜像（Codex automation dva-mac 每日 06:30 洛杉矶时间整根原子交换回流，marker=`Database/Douyin/.dva-fuxi-mirror.json`）。
+- 数据源：X 侧快照 `Codex/科技资讯看板/app/generated/public-snapshot.json`（05:30/17:30 PT 两场刷新，18:00 班吃的是 17:30 晚场）+ 抖音两列（老毛聊交易/资管阿宝(宏观版)；2026-11-30 Doctor 令：投知君君买方视角 9 月起停更，移出常显，原位换资管阿宝）走 `Database/Douyin/` 镜像（Codex automation dva-mac 每日 06:30 洛杉矶时间整根原子交换回流，marker=`Database/Douyin/.dva-fuxi-mirror.json`）。
 - 时间口径：抖音两列显示视频发布时间北京日（生成器已实现，勿改）；无发布时间的件显示「—」沉底属预期。
 - 本班在沙箱内**不跑任何 git 子命令**（X-Board 目录无 .git，也无需 git）。ssh/scp 用 `Documents/Claude/.sandbox-ssh/id_ed25519`（codex@192.168.1.32 · fuxi 默认 shell=PowerShell 5.1）；主机指纹钉在工作区 `Documents/Claude/.sandbox-ssh/known_hosts`（脚本显式传 `UserKnownHostsFile` + `StrictHostKeyChecking=accept-new`）——沙箱每任务重置 `~/.ssh`，**不能依赖默认位置**；首次连接为 TOFU，指纹变更会**拒连**（2026-10-01 实核：换钥 → `REMOTE HOST IDENTIFICATION HAS CHANGED` + rc 255）。
 
@@ -41,7 +41,7 @@ description: X 看板每日自动重推——18:00 PT 先增量提取抖音要�
    ```
    预期输出 `written … chars · shown items: … · cols: 9` 且 exit 0。
 4. 本地验证（bash python3 解析输出的 HTML）：
-   - 提取 items-data JSON，确认两位作者（老毛聊交易/投知君君买方视角）各 8 条、日期非「—」、摘要非空；
+   - 提取 items-data JSON，确认两位作者（老毛聊交易/资管阿宝(宏观版)）各 8 条、日期非「—」、摘要非空；
    - 确认「转写」字样出现 0 次；
    - 确认页面 meta 行含「抖音镜像 <run_id> @ <published_at>」；镜像陈旧时确认含「天未回流」告警；
    - 要点检查：`ls points/` 统计缓存数（≥0 属正常）；若存在缓存，确认对应 item 的 points 字段非空且 HTML 含「要点」容器内容；若某 item 有缓存但 points 为空＝被 sha 绑定隐藏（字幕修订），在回报标注该 video_id，不重提取（Doctor 2026-10-01 裁「隐藏旧 points」）；
