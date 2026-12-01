@@ -184,3 +184,4 @@ template_version: v1.2
 - 2026-12-01 06:08 CC：三处实错已修并补 8 个用例（33/33）；R2–R11、N1、N2、N4、N5 填 `[?]`，N3 填 `[~]`，R1 留 `[ ]` 待真机。状态保持 in_progress（R1 与 N3 真机部分未做）。
 - 2026-12-01 06:12 CC：Doctor 终端建仓通过（deploy → push --apply → init --apply → status），R1 填 `[?]` 并附回执；N3 保持 `[~]`，待判断点收窄为 stage 与 rename 两个动作未真机运行。状态保持 in_progress：首次真实新稿同步（走 stage）尚未发生。
 - 2026-12-01 06:40 Doctor：「PRD过」——16 条全部通过（C.C. 转录逐项 ✓ 与总签）。frontmatter status → delivered，见 §四。
+- 2026-12-01 08:03 CC：验收后情况变化留痕（不改交付标准与签核）——§三「不包含：让 N.N. 代做帕米尔的复制粘贴」已被 Doctor 同日的新安排取代（N.N. 按 V.V. 规程在 fuxi 收录，见渊图决策记录 2026-12-01「MD 与 PDF 入库解耦」条）；§三「不包含：改动 kg_ingest.py」仅就本 PRD 而言，同日另一项授权（MD 与 PDF 解耦）改了该文件的批量候选发现。

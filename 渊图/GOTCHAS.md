@@ -1468,3 +1468,15 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 **来源**: 2026-12-01 Code 标签会话；PRD `logs/checkpoints/2026-12-01_渊图ObsidianIndustrial镜像同步_PRD.md`。
 **追记（2026-12-01 · 致 V.V. 流程同步件独立核对 · PASS_WITH_LIMITS）**: 核对员指出 C.C. 多次写的「粘贴不全靠入库后的源文核对兜底、是唯一防线」不成立——源文核对是拿图谱对同一份（可能残缺的）镜像稿，查不出稿子缺段。此话曾出现在方案文档、会话回报和致 V.V. 件初稿里，方案文档与致 V.V. 件已订正；实情是流程里没有任何一步能发现粘贴不全。同次核对还订正了致 V.V. 件里三处与代码不符的描述（`_sync` 两个子目录何时被清、本机漂移与冲突的判据）。
 **未处理的已知限制**: 冲突类（含大小写撞名）工具不代为解决，需在 fuxi 理顺或手工使两边一致；fuxi 上「改名同时改内容」会被当成新稿落位、旧名件保留，旧名若已入库则新名件会被当作待入库，有重复入库的可能；改名脚本在 fuxi 改名成功后若本机五面中途失败，会留下 fuxi 已改、本机半改的窗口，须凭 `backups/` 手工恢复。
+
+## [NOTE-20261201-003] 盘上文件名是 NFD、index 里是 NFC：已入库的 PDF 会被 batch 当成新稿
+**状态**: 🔄 已修待验（实施者修复并补测试，未经独立复核）
+**优先级**: 🟡 中
+**触发场景**: 2026-12-01 V.V. 来信（`4AI/Shake hands/to CC/VV致CC-渊图raw工具使用指南与PDF解耦请求-26-12-01.md`）称其只读预览里一份安立（6754.T）研报文件名 NFC/NFD 形式不同，请 C.C. 核身份。
+**硬证据/最小复现**: `raw/Industrial Analysis pdfs/` 下 `アンリツ_(6754.T)_4Q想定線_…買い再強調。.pdf`（771,795 字节，sha256 前 16 位 a5e4c83336859492，修改时间 2026-04-27）盘上文件名不是 NFC；`index.json` 有规范化后同名的条目（NFC，`kg_processed: true`，date 2026-05-18），两者逐字不相等。修复前对真实目录调候选发现：pdf 通道列出该件 1 件；修复后 0 件（均 2026-12-01 实跑）。目录内规范化同名文件只有这 1 个。
+**根因**: `kg_ingest.py` batch 用 `p.name not in processed` 逐字比较文件名，不做 Unicode 规范化。盘上名何时变成 NFD 未核（推断与 2026-11-30 换机复原有关，未证实）。
+**影响面**: 修复前任何会扫到 PDF 通道的 batch 都会把这份已入库研报重抽一遍（耗模型额度、可能重复入图）。11-30 之后是否已有 batch 重抽过它未核；`index.json` 里该条目仍只有 1 条。MD 镜像目录 2026-12-01 实扫全部为 NFC，不受影响。
+**修复/建议修法**: `kg_ingest.batch_candidates` 改为两边按 NFC 规范化后比对。盘上文件未改名（raw 原件不动）。
+**追记（2026-12-01 · 独立复核 PASS_WITH_LIMITS）**: 复核判 `kg_ingest.py` 改动正确、无回归；图谱里指向该件的 `data_sources` 共 5 处、均为 NFC、日期 2026-05-18，佐证 5 月已入库。同根未修的两处：① `prices/price_extract.py --batch` 同时扫 MD 与 PDF 并按文件名逐字去重，现在跑它会重抽这份 PDF（另有 54 篇 MD 不在 `price_processed`，原因未核）——该脚本已退役，是否补通道筛选与 NFC 比对待 Doctor 定，`PRICE_LAYER.md` 已加停用提示；② `kg_ingest.update_index_entry` 仍逐字匹配，index 有 NFC 未入库条目而盘上为 NFD 时会多出一条 NFD 条目（改动前即有）。另：V.V. 执行器遇该件即停，不带 `--only` 的 PDF 批抽不了，直到 V.V. 改口径或原件经批准改名。C.C. 在致 V.V. 回执初稿里把 `price_extract.py` 误写成「只读 MD」（只看了第 18 行的一个目录常量就下结论），经复核订正。
+**预防门禁**: `tests/test_kg_ingest_channel.py::test_nfd_name_on_disk_matches_nfc_index_entry`；V.V. 执行器 `batch-plan` 另有「文件名规范化后与已入库项相同」的拦截。
+**来源**: 2026-12-01 Code 标签会话；V.V. 来信第 3 项。
