@@ -133,3 +133,13 @@ project: 司南
 **预防门禁**: 改判据后用一条 `enabled=false`＋`device_absent` 的负向样例验证必报。
 **同族**: 「告警的触发条件恰好排除最隐蔽的形态」——通用教训 G-X71「单点缺陷修完必须扫『同一成因还产出过什么』——尤其当它是靠告警发现的，因为告警本身可能有盲区」（历史层）同族，跨项目第二例 → 应升格通用教训（待 /consolidate，不自行闭环）。
 **来源**: logs/2026-11-30-换机后云端班次重绑与启用.md（`list_triggers` 实读 ＋ 云端巡检班 prompt 实读）。
+
+## [ERR-20261130-002] 换机后新旧 Mac 同名：「Require …」开关显示开启却仍绑旧机；关开重绑会清空班次 folders
+**状态**: ⚠️ 已知风险（平台行为，非本仓可修；处置流程见下）
+**优先级**: 🟡 中
+**触发场景**: 2026-11-30 换机（新旧机同名「月兔的MacBook Air」、本地主机名同为 `yuetudeMacBook-Air`）。开关显示开启，Run now 却报「没有需要的机器」；Doctor 在新机 app 关开开关后绑定生效，但班次 `folders` 被清空。
+**硬证据**: ① `list_triggers` 实读：15:42–15:46Z 重绑的 9 班中 7 班变为 `folders_state=FOLDERS_STATE_NONE`、`folders=[]`（另 2 班保留）；12-01 01:36–01:50Z 第二轮重绑后 risk-daily-publish-eal 由 PRESENT 变 NONE，Longyu equity thesis weekly、Xboard daily repush 亦为 NONE，Refresh risk daily 仍 NONE，Baize weekly report 丢失 `Documents/Claude/Artifacts` 一项；② 重绑后 11-30 17:00–18:05Z 触发的班次 brain 下无任何产出（含课件入库班必写的日志）；③ 历史回执「prompt re-signed by 月兔的MacBook Air」与旧机 `host = yuetudeMacBook-Air.local`，新旧同名可证。
+**根因**: 平台按设备 ID 绑定，开关只显示机器名；重绑时文件夹放行按设备重新取，未必沿用原 `folders`（保留与否的规律未明）。
+**影响面**: 所有绑定本机的云端班次；folders 为空的班次照常触发、平台记 SUCCEEDED，但会话内无挂载、静默无产出。
+**处置流程**: 换机 → 新机 app 逐班关开「Require this computer」→ 每班当场核 `folders` 是否仍为 `~/Documents`（白泽周报另含 `Documents/Claude/Artifacts`）→ 不在则补 → 以 `list_triggers` 回读 folders_state 与首班实际产出为验收。`last_run` 运行秒数不可作判据（11-28 有实产出的班也只记 2–3 秒）。
+**来源**: logs/2026-11-30-换机后云端班次重绑与启用.md · 同日 ERR-20261130-001。
