@@ -3,7 +3,7 @@ title: Doctor 协作偏好
 abstract: "方向性/判断性/无既定最优解的改动须 propose-then-confirm：先出具体改动清单 → Doctor 批准 → 才执行（方向+方案已批且无实质偏离不再二次机械确认）；分级批准、可逆优先（重要文件只归档不删）；事务性/文件性/存在最佳解且无需判断的 TODO 适用常驻自动授权；2026-08-29 吸收 V.V. 工作约定（金融真实性/授权不扩张/修复闭环/风险分级/subagent 复验/删除与归档细化）"
 tags: [偏好, 协作, workflow]
 created: 2026-05-23
-updated: 2026-11-24
+updated: 2026-12-01
 status: active
 type: permanent
 ---
