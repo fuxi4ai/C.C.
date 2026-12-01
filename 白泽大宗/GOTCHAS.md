@@ -508,6 +508,7 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 **研判（非结论·待核原始问答/渊图）**: 1.6T 2025Q3 才放量，FY2025 占总营收 40% 偏高、15% 更贴合时间线；但 0.4 或为「占光模块收入」的不同分母——两值或非同口径，未必谁错。
 **处置**: benefit_relations 无 note/status/credibility 列（列仅 commodity…data_source…priority…raw_json），无法行内打 flag，故「待核验」落本错题本、库值 0.4 不动；核清分母口径（总营收 vs 光模块收入）后回写统一。若要行内 flag 需 ALTER TABLE 加列，另案。
 **预防**: 真源裁定（表级）与单值存疑（行级）解耦——表立为真源 ≠ 每行已核；行级存疑单列待核验。
+**裁定追记（2026-12-01 · Doctor）**: 中际旭创 800G/1.6T 两行的 priority 仍标 P0、与「内部配置假设」口径名不副实，改为 P2 会使其退出龙鱼标的池——Doctor 裁「先不改」，维持 P0。
 
 ## [NOTE-20261130-001] build_warehouse ingest_meta 时间戳混用时区（云端 UTC vs 本机 PST · naive ISO）
 **状态**: ⚠️ 已知风险（2026-11-30 实撞 · 未修）
