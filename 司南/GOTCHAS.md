@@ -2,7 +2,7 @@
 title: 司南 · GOTCHAS（已知坑）
 tags: [司南, gotchas]
 created: 2026-05-14
-updated: 2026-11-30
+updated: 2026-12-01
 status: active
 type: resource
 project: 司南
@@ -162,3 +162,15 @@ project: 司南
 **追记（2026-11-30 · 影响面里的格式缺口 · Doctor 批「改生成器解析」· 实施者自验）**: `.tools/build_experience_index.py` 的 brain 分支新增无方括号编号标题解析（`### ERR-… · 标题`，排除已有分支处理的 GOTCHA-NNN／G-NN 和模板占位），方括号条目的正文也在这类标题处截断，防止前一条吞掉后一条的状态行（烛照九阴 NOTE-20261119-001 原先就吞了这两条，碰巧状态同为 🔄，所以没显形）。另加一道告警：brain 来源里带编号又带状态行、却没被解析成条目的标题，在索引头列出，同类写法再出现就不会静默漏收。预跑与正式索引逐行对比，只多出烛照九阴 ERR-20261125-001、ERR-20261128-001 两条（1479→1481，烛照九阴开放 13→15），其余条目一字未变。`test_build_experience_index.py` 新增 9 项，全部通过；改动前的生成器跑新测试有 5 项失败。备份在 `.tools/_bak/*.bak_2026-11-30_nobracket-parse`。顺带发现（不在本次范围，未改）：Projects 分支开头会把 `SOURCE_WARNINGS` 清空，brain 分支的「编号重复」告警因此从不显示；放开后会冒出 PEC 全表索引 10 条同号告警（G-01～G-11 中除 G-06）。**独立复核（2026-11-30 · 未参与实施的 subagent）**: PASS_WITH_LIMITS，全字段比对无回归（现有条目只有 NOTE-20261119-001 的内部正文被截短，状态与触发字段不变）；按复核意见补了 3 项测试（H3 截断、H2 写法、brain 状态判法），告警也排除只含 NNN 的占位，索引头覆盖说明加上新格式。已知理论风险：将来若有 `### SOX-NDX — …` 这类普通小节会被误收成条目；无方括号条目若带 `###` 子节，子节后的状态行读不到。
 **状态**: 🔄 已修待验（格式缺口修复属功能修复，待独立复核与 Doctor 验收；本条主体机制已于同日验收 ✅，见上方状态行）
 **状态**: ✅ 已修复（2026-11-30 Doctor 验收通过格式缺口修复 · 独立复核 PASS_WITH_LIMITS · 提交 `ad7ebe01`；本条主体与格式缺口均已闭）
+
+## [ERR-20261201-001] 新建发布班首次手动试跑零产出：平台记 SUCCEEDED，盘上无产物、无待推登记、托管页未前进，会话在第 2 步拆分器之前即停
+**状态**: 🔄 待修复（根因未核，需 Doctor 看会话 `cse_0149oKHrSLtGXJKtLwWTxBXa` 转录；12-06 首次自然运行前定）
+**优先级**: 🟡 中
+**触发场景**: 2026-12-01 交互会话按建班指令卡第 5 步试跑龙鱼个股库发布班 `longyu-stock-library-publish`（`trig_01CMXxL5488hU9xpjLGmrhnc`）。08:09Z 调 `fire_trigger`，调用在设备运行批准处阻塞到 08:47Z 才返回「run approved」；会话 08:47:22Z 开跑。
+**硬证据/最小复现**: ① `list_triggers` 实读 last_run：fired 08:47:22Z、finished 08:47:25Z、`ROUTINE_RUN_STATUS_SUCCEEDED`；② 至 09:22Z（35 分钟）`brain/.tmp/artifact-publish/longyu-stock-library/` 下 manifest.json、published.json 未重写（published ts 仍 06:43:25Z）、`pending-artifact-push.jsonl` 无 `task=longyu-stock-library-publish` 行、`get_artifact` 版本仍 `1796107405-fb33`；③ 对照：交互会话 09:22Z 以整挂 Documents 同构路径手跑拆分器 `split ok · artifact 173829 chars sha d2b0f1ea · source sha a0e50762`、exit 0，assets 与 hosted_assets 一致——拆分器与新数据无碍。拆分器失败按提示词会登记待推，而待推无行，推断会话停在第 1 步或某个需人工批准的工具上（推断，未核）。独立复核（未参与实施的 subagent）PASS_WITH_LIMITS。
+**根因**: 未核。候选：甲 · 会话里某一步要等人工批准（提示词要求按失败登记，但会话可能卡住而非失败）；乙 · 会话自带 `Artifact` 工具不可用（该班 mcp_connections 只有 Claude_Docs、Claude_Code_Remote，靠平台默认注入；11-12 体检记录在场，本班未实测）；丙 · 会话中途中断。
+**影响面**: 12-06 首次自然运行若同样停摆，托管页停在旧数据且**无任何告警**：平台记 SUCCEEDED，不登记待推，巡检班「云端任务体检」只看平台层（同族 ERR-20261130-001）。同型独立发布班（风险日报三班）11-26 起稳定发布，可作对照。
+**修复/建议修法**: 先看转录定根因；若为乙则在提示词开头加「先 ToolSearch 确认 Artifact 可用，不可用即走第 8 步登记」；若为甲按卡住点改步骤。不论哪种，均建议在第 1 步之前先往 pending 写一行「已开工」心跳、完成后标记，以便零产出可被发现（改法属功能性，待 Doctor 裁）。
+**预防门禁**: 新建定时班的验收以产出三处（产物、待推、线上版本）为准，平台 SUCCEEDED 与运行秒数不作判据（同 ERR-20261130-002、EXP-20261104-005-T ③）。
+**同族**: ERR-20261130-001（告警判据失明）、ERR-20261130-002（folders 清空后静默无产出）——同为「平台成功、业务零产出、无告警」，本仓第三例 → 应升格通用教训（待 /consolidate，不自行闭环）。
+**来源**: logs/2026-12-01-龙鱼发布班建班执行与首次试跑.md · `references/scheduled-live-mirror/官方端适配指令卡-2026-11-04.md` 2026-12-01 两条追记。
