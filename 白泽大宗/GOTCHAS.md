@@ -498,12 +498,26 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 **教训**: 退役链路登记要「表×文件×函数」三视角全查——表（ingest_meta/_health）登记了不算完，读旧表的公共函数（lookup_commodity）与采集脚本本体同为误导面。
 
 ## [NOTE-20260809-001] 中际旭创 1.6T 营收占比库内双值冲突——benefit_relations 0.4 vs history 0.15，标「待核验」不改值
-**状态**: ⚠️ 已知风险（2026-09-14 状态词归一 · Doctor 08-09 裁「标待核验·暂不改值」语义保留）
+**独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: 冲突仍在（宏观库 mode=ro 实读）：`benefit_relations` 300308.SZ／光模块 -1.6T revenue_ratio=0.4（当前行 id 2141，非条目原写 1949——该表每次投影重建，按行 id 定位会失效，今后按 (ts_code, commodity) 定位）；`business_breakdown_history` id57 v2=0.15（is_current=1，2026-04-10）；第三处 `business_breakdown` id90=0.4，真源 `data/stocks_fundamentals.json` 也是 0.4，其 verified 写「2026-07-09 web多源核查(年报/年报点评口径)」而 data_source 写「投资者问答」，字段自相矛盾。分母口径（占总营收还是光模块收入）与原始问答原文未核。维持 ⚠️。
+**追记 2026-11-30（专场一手回源 · CC 实跑实读 · 待 Doctor 裁订正方案）**: ① **0.15 是测试数据污染**：`scripts/data_collection/incremental_updater.py` L323-334 自测函数 `test_incremental_updater()` 的 `test_data_3`＝{1.6T, 15.0, 150, 投资者问答, 2026-04-10, 「Q3 批量出货」}，与 history id57／update_log id6 逐字段吻合、同秒落库（2026-04-11 09:33:41）；同批 id55/56（800G 0.55→0.60/600＝test_data_1/2）同源；前值 0.10 出自 `create_business_breakdown_db.py` L134 `insert_sample_data()` 示例数据。属 P1③（id58/59 测试行）同族漏网——当时只按 data_source=「测试数据」筛，本批标的是「投资者问答」故未被捕获。② **0.4 无一手出处**：最早见 `docs/methodology/白泽大宗_v4.1_发布说明.md` L44-53 的**配置示例**（800G 0.6 + 1.6T 0.4，两代归一＝1.0）及 `update_revenue_ratio.py` L150-155 的默认值/归一逻辑；所挂 provenance「投资者问答 · 2026-03-15」来自上条示例数据行，与 0.4 张冠李戴——巨潮 300308 IR 记录 2025-01～2026-11 共 19 份，**无 2026-03-15、亦无 2026-04-10 场次**。③ **一手口径**：2025 年报（巨潮 2026-03-31 · finalpage/2026-03-31/1225056459.PDF）分产品只披露「光通信收发模块 374.57 亿元／营业收入合计 382.40 亿元＝97.95%」，无代际拆分；2026 半年报同；公司两次明确拒绝量化——IR 2026-04-24（业绩说明会）Q24「1.6T 现在占总营收百分比是多少？」答「1.6T 和 800G 在目前的营收占比较高」，IR 2026-10-29 Q2 答「具体比例不方便量化」（finalpage/2026-04-24/1225185699.PDF · finalpage/2026-10-29/1225645972.PDF）。结论：1.6T 营收占比一手值＝**unknown（公司未披露）**；0.4 只能定性为研报级估算/配置示例，分母隐含「800G+1.6T 合计」，与 benefit_relations 字段语义「占公司总营收」不严格同口径。互动易问答接口两次不可达（405/500），**未核**。同族：800G 0.6 行挂同一假 provenance。
+**订正实施 2026-11-30（Doctor 问答框裁「保留 0.4 改标注」+「800G 同改·旧表不动」· CC 实施）**: 真源 `data/stocks_fundamentals.json` 中际旭创 800G/1.6T 两行：revenue_ratio 0.6/0.4 **值不动**；data_source「投资者问答」→「研报级估算(公司未披露代际拆分)」；disclosure_date「2026-03-15」→ null；verified 改记本场一手回源；verify_note 写明口径＝占公司总营收、年报 97.95%、两次 IR 拒答、0.4/0.6 出处为 v4.1 配置示例、原 provenance 已撤。priority 维持 P0 未动（`sync_longyu_universe.py` L232 只同步 P0/P1，改 P2 会把中际旭创移出龙鱼标的池，属功能影响，另裁）。备份 `data/_bak/stocks_fundamentals.json.bak_2026-11-30_pre-zjxc-provenance`、库 `Database/宏观-大宗商品/_bak/business_breakdown.db.bak_2026-11-30_pre-zjxc-provenance`（backup API · integrity ok）。`build_warehouse.py` 重投影 rc=0，benefit_relations 48 行，两行回读与 JSON 一致（id 2185/2189）；旧表 business_breakdown id90、history id55-57、update_log id6 按裁定**表体不动**（08-09 已 deprecated，weekly_health 标「勿作现行真源」）。demand_elasticity 0.59/0.53 由同值重算不变。**首轮独立复核 PASS_WITH_LIMITS**（未参与实施的子代理 · C1/C3-C7 成立）：限制＝「0.4 出自 v4.1 发布说明」不确——更早见 `update_revenue_ratio.py` L152 写死默认值（文件时间 2026-04-06 20:15），后入 `configs/commodity/白泽大宗_v4.1.yaml` L615-617（04-09 19:46）与发布说明（04-09 19:53）；且全盘无研报出处，「研报级估算」标签无依据。**二次订正（Doctor 问答框裁「改内部配置假设」）**：两行 data_source →「内部配置假设(公司未披露代际拆分)」、granularity「代际拆分·研报估算」→「代际拆分·内部配置假设」、verify_note 出处句改为上述来源链；JSON 结构化 diff 仅两行五字段（data_source/disclosure_date/granularity/verified/verify_note）变化；重投影 benefit_relations 48 行。待二轮复核。
+**状态**: ✅ 已订正已验（2026-11-30 独立复核 · 未参与实施的子代理代签 · 一手值 unknown（公司未披露代际拆分），库内采用 0.4 内部配置假设并如实标注出处与口径）
+**复核证据**: 首轮（PASS_WITH_LIMITS）——按 `compute_data_hash` 重算 test_data_3(15.0,150)=823fc69a…＝history id57 data_hash、test_data_1/2＝id55/56；curl+pdftotext 实读 2025 年报分产品仅「光通信收发模块 37,456,518,745.90 / 97.95%」、IR 2026-04-24 A24「1.6T 和 800G 在目前的营收占比较高」、2026-10-29 A2「具体比例不方便量化」、2026 半年报分产品同样无代际；巨潮 IR 列表 totalRecordNum=19 无 03-15/04-10 场次，19 份全文扫无代际百分比；transmission_v2 重算 0.59/0.53。限制＝0.4 出处更早见 update_revenue_ratio.py（04-06）。二轮（PASS）——JSON 对备份结构化 diff 共 10 处＝两行 × data_source/disclosure_date/granularity/verified/verify_note，出处句与 04-06→04-09 来源链一致；宏观库 mode=ro integrity ok、benefit_relations 48 行、两行（id 2233/2237）raw_json 与 JSON 逐键相等、disclosure_date 为 NULL，business_breakdown/history/update_log 三表与备份逐行相同。互动易未核（不影响结论：03-15 已追到示例数据）。
 **优先级**: 🟡 中
 **现象**: 同标的同产品（中际旭创 300308.SZ · 光模块-1.6T）两表取值不一：`benefit_relations` id 1949〔2026-11-07 实读订正，原记 941〕 = `revenue_ratio 0.4`（40%·源=投资者问答·披露 2026-03-15·P0）；`business_breakdown_history` 当前 v2 = 0.15（`update_log` id6：2026-04-11 由 0.10→0.15·源=投资者问答·note「Q3 批量出货」）。P1 改动①立 benefit_relations 为真源后，若不标注会把存疑的 0.4 一并供为真理。
 **研判（非结论·待核原始问答/渊图）**: 1.6T 2025Q3 才放量，FY2025 占总营收 40% 偏高、15% 更贴合时间线；但 0.4 或为「占光模块收入」的不同分母——两值或非同口径，未必谁错。
 **处置**: benefit_relations 无 note/status/credibility 列（列仅 commodity…data_source…priority…raw_json），无法行内打 flag，故「待核验」落本错题本、库值 0.4 不动；核清分母口径（总营收 vs 光模块收入）后回写统一。若要行内 flag 需 ALTER TABLE 加列，另案。
 **预防**: 真源裁定（表级）与单值存疑（行级）解耦——表立为真源 ≠ 每行已核；行级存疑单列待核验。
+
+## [NOTE-20261130-001] build_warehouse ingest_meta 时间戳混用时区（云端 UTC vs 本机 PST · naive ISO）
+**状态**: ⚠️ 已知风险（2026-11-30 实撞 · 未修）
+**优先级**: 🟢 低
+**现象**: 2026-11-30 本机 Code 标签重跑 `build_warehouse.py` 后，`ingest_meta.benefit_relations.last_success_at`＝`2026-11-30T23:26:19`，同库其余源（同日稍早由定时班写）＝`2026-12-01T02:42:12`——后写的反而「更早」。
+**根因**: `build_warehouse.py` L84 `NOW = datetime.now().isoformat()` 取运行机本地时区且不带偏移；定时班运行环境为 UTC（02:42Z＝本机 PST 18:42，与库文件 mtime 吻合），本机为 America/Los_Angeles。
+**影响面**: 看板／weekly_health 若按字符串或 naive 时间比较 ingest_meta 新鲜度，会把本机写入判早 8 小时；benefit_relations.ingested_at 同理。数据值本身不受影响。
+**建议修法**: NOW 改带时区（`datetime.now(timezone.utc).isoformat()` 或业务时区 zoneinfo）——功能性改动，待 Doctor 裁。
+**预防门禁**: 多环境写同一库的时间戳一律带偏移；同族见通用教训 G-X105（业务时钟锚业务时区）。
+**来源**: NOTE-20260809-001 订正实施场（2026-11-30 · `date`/`date -u` 对表实读）。
 
 ## [ERR-20260809-001] build_weekly_report 动态门槛 CULL_MIN_EL 作用域 NameError（仅在『本周有剔除标的』时炸）
 **状态**: ✅ 已解决
@@ -637,7 +651,8 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 - **修法（已做）**：夹具两期统一 grade=None，①③分别断言；实施方本地变异确认两处守卫删除后均被拦。
 - **预防门禁**：守卫类测试必须先在「去掉守卫」的副本上跑一次确认会 FAIL，再算有效。
 - **来源**：2026-11-14 第五轮复验（未参与实施的审核者）。
-- **状态**：🔄 已修待验
+- **独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: PASS。限制（不阻断）：该测试为独立脚本，未接周班或自动门禁；测试函数带 `fails` 参数，被 pytest 收集会报缺 fixture。
+- **状态**：✅ 已修已验（2026-11-30 未参与实施的审核者子代理独立复验 PASS 代签 · 证据：`scripts/data_collection/test_fetch_yuantu_prices.py` L243-258 夹具两期 grade 均为 None、①③分别断言，实跑 exit 0；变异检验删 `ref_changes` grade 守卫（L242-244）与 `_tier3_relaxed` 守卫（L458-459）均 exit 1 被拦）
 
 ## [NOTE-20261114-001] 「不可比同比」撤出弹性后，仍有多处把原始数当数用
 
@@ -646,7 +661,9 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 - **修法（已做）**：不可比项排序沉底；连续周数/标签/突破作废；快照 yoy 置空、原值另存 yoy_incomparable_raw；看板两处加 cmp===true 过滤；文案按新口径改。
 - **预防门禁**：改字段语义时 grep 该字段全部读点逐一对表（同族：通用教训「改引用扫全部出现点」）。
 - **来源**：2026-11-14 第一、五轮复验。
-- **状态**：🔄 已修待验
+- **独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: FAIL→已修：核验发现看板模板 `build_weekly_report.py:1358` `sortP` 仍按原始 yoy 排序，观察区 T2 卡片重放为「六氟化钨 246.1(不可比) > 稀土 39 > …」。2026-11-30 CC 改 `sortP`：不可比项（cmp!==true）沉底、待核项最后，与 MD `_md_price_rows` 同规则（备份 `scripts/reports/_bak/build_weekly_report.py.bak_2026-11-30_sortp-incomparable`）；G-03 镜像法实跑 build exit 0、`node --check` 过，重放 T2＝稀土 39 > 原油 31.8 > 钨 17.93 > 铜 7.1 > 六氟化钨 246.1(不可比) > 待核项。生产看板未重渲，待下一次周班自然生成。仍在的隐患：源头 `data/weekly/persistence_metrics.json` 仍给六氟化钨算 persist_weeks=28、label「结构性确认」，看板内嵌 D.cyc 仍为 yoy 246.1，均靠消费端作废，新消费者接入会再漏。
+- **实施（2026-11-30 · CC · Doctor 问答板「全按推荐」）**: 2A 源头置空：`scripts/analysis/compute_persistence.py` 新增 `_load_comparability()`（读 `data/commodity_prices_live.json` 的 `yoy_comparable`）与 `_mark_incomparable()`——明确不可比的品种 `yoy_now`/`prev_yoy`/`persist_weeks` 置空、`breakout=False`、`label=「不可比」`，原值进 `yoy_incomparable_raw`；live 文件缺失或损坏时不作废任何品种。`scripts/reports/build_weekly_report.py` 看板数据层 `price_list`：`yoy` 只放可比值，不可比原值进 `yoy_ref`（全模板无排序/阈值读取它）。备份 `scripts/analysis/_bak/compute_persistence.py.bak_2026-11-30_incomparable`、`scripts/reports/_bak/build_weekly_report.py.bak_2026-11-30_yoyref`。自验：用现行 persistence_metrics.json 跑 `_mark_incomparable`，只有六氟化钨被改（28 周「结构性确认」→ 不可比），其余 7 品种不变；G-03 镜像法实跑 build exit 0，看板 D 中六氟化钨 `yoy=null`、`yoy_ref=246.1`、pw/plabel 为空，快照同，`node --check` 过。生产文件未重算，等下次周班。
+- **状态**：🔄 已修待验（源头置空与看板排序均已改，待未参与实施的审核者复验；按 2A 复验 PASS 后落 ✅）
 
 ## [ERR-20261114-002] 光模块品种的①档涨价参考用的是「光模块 PCB」价格——组件价冒充本体，且对光模块厂是成本端
 
@@ -658,7 +675,8 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 - **来源**：2026-11-14 白泽信源渠道更新场（CC 实读 + Doctor 确认映射对象）。
 - **独立复验（2026-11-14 · 未参与实施的审核者 subagent）**：PASS_WITH_LIMITS——改动面、测试与变异、两数复算（350/400、650/800）、托管页 sha 57ad0fb2 均对上。限：① 1.6T -18.8% 的基期记录（渊图 commodity_prices.jsonl L701，as_of 2025-07-28，源文件 2026.07.28）疑年份录错，若实为 2026-07-28 则配对不成立；② 线路板／MicroTEC／TIM／均热板四个排除词原无测试覆盖（已补，逐词删除均被拦）；③ 看板「渊图价格层取数」展示表仍在光模块下列 PCB 原始记录（展示层未过本体闸）；④ AOC、光引擎模块是否算本体属判断题。功能验收归 Doctor，状态维持 🔄。
 - **扩库（2026-11-14 · Doctor「可查可比」「如有可扩库」「如果要在展示中选，选中际旭创的」）**：映射表增光模块本体 13 个型号名（800G FR/DR/DR8/2×FR4/LPO/AOC、Lumentum 800G FR8/DR8、1.6T DR 硅光/EML/FR/EML 方案、薄膜铌酸锂）；品名「光模块」按规格里的 800G／1.6T 路由（`GRADE_ROUTED`）；AOC 与光引擎模块并入本体，裸光引擎仍算组件；功耗记录（单位瓦）不接。展示与①档择主值优先中际旭创（只认品名/规格/来源里的厂商，不看备注，防「立讯比中际旭创便宜 10%」误中）。实测：渊图现无中际旭创的光模块报价；新增型号各只有一期，暂配不成两期，参考值不变（800G -12.5%、1.6T -18.8%），等后续入库自动成对。测试 `test_modmap`，四处变异均被拦。备份 `*.bak_2026-11-14_modmap`。
-- **状态**：🔄 已修待验
+- **独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: 功能性 PASS_WITH_LIMITS，✅ 交 Doctor 落。证据：`fetch_yuantu_prices.py` L223-225 入组前本体闸并计 `drop_not_product`、L328-344 REQUIRE/EXCLUDE、L179 `REF_EXTRA_MAP = {}`；测试 PASS，9 个变异全部被拦；产物 `yuantu_price_layer.json`（12-01）`drop_not_product`=36，光模块备选 800G -12.5%、1.6T -18.8% basis 无 PCB。限制：① 1.6T -18.8% 基期为渊图 `commodity_prices.jsonl` L701，as_of 写 2025-07-28 而 source_file 为「2026.07.28-帕米尔研究…」，疑年份录错未核，若实为 2026-07-28 则配对不成立；② 展示层 items 未过本体闸，光模块下仍列 mSAP PCB×2、PCB、DSP×4，是否过闸待 Doctor 定。
+- **状态**：✅ 已修已验（2026-11-30 Doctor 问答板 1A 裁「落 ✅，附两条限制」· 依据：未参与实施的审核者复验 PASS_WITH_LIMITS · 限制：① 渊图价格层 `commodity_prices.jsonl` L701 as_of 年份疑录错，已挂 brain TODO 交渊图核；② 展示层 items 未过本体闸）
 
 ## [ERR-20261114-003] 1.6T 出货量卡把区间上界 +900% 写成「保守区间下沿」
 
@@ -668,4 +686,5 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 - **修法（已做）**：1.6T 改 +300%，note 写明区间组合与订正来由、「>10x」另属他源；三条非出货项加 `metric_label`，卡片标题与 MD 表头按口径显示。备份 `*.bak_2026-11-14_vvfix`。
 - **预防门禁**：带「取下沿／取中」字样的手录数值，录入时按所写区间复算一遍再落盘。
 - **来源**：V.V. 握手函 `4AI/Shake hands/to CC/VV致CC-白泽周报-价格源与口径建议-20261114.md` · CC 复算。
-- **状态**：🔄 已修待验
+- **独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: PASS。限制：托管页（Cloud）未全文回读。
+- **状态**：✅ 已修已验（2026-11-30 未参与实施的审核者子代理独立复验 PASS 代签 · 证据：`data/weekly/shipment_forecast.json` 1.6T ship_yoy=300，复算 2000/500−1=+300%（下界）、3000/300−1=+900%（上界）；另三条带 metric_label；MD L107「+300%」、看板 L1529 以 metric_label 作卡标题；全库「+900%」只剩订正注一处；备份 `data/weekly/_bak/shipment_forecast.json.bak_2026-11-14_vvfix` 在）
