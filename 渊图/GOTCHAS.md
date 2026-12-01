@@ -1290,7 +1290,8 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 
 
 ## [NOTE-20261105-009] 门禁加固时查实的根因与仍在的限制：改写走 add_nodes 撞 id，ASR 闸把缺 name 的条目写成空 name；上一批也有 cite 灌水
-**状态**: ⚠️ 已知风险（下列限制未修；对应实错的修复已由审核者判 PASS_WITH_LIMITS）
+**独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: 子项 ⑦（股价行迁墓碑）PASS 可闭：现行 `prices/commodity_prices.jsonl` 1319 行 `is_stock_quote` 命中 0，墓碑含 5 个品名＋1 行 meta，`PRICE_LAYER.md:16` 已写「股价不进」与墓碑惯例，test_gates 106/106。整条维持 ⚠️：① `rules/kg_gates.py:603-605` 印章缺失返回 "absent" 只提示即放行；⑥ 实跑 `PE为30倍`、`target price 120`、`估值` 的 is_stock_quote 均为 False，note 含「股价」的铜行判 True（误拒）；11-17、11-19 两条追记（web 源与 cite_overrides、provenance_kind 规则张力）待 Doctor 裁。①⑥ 属设计上限，可议转 📌（须 Doctor 裁）。
+**状态**: 📌 常驻（2026-11-30 Doctor 问答板 5A 裁 · 依据：① 印章缺失仅提示放行、⑥ 股价识别规则有漏有误，均属设计上限；⑦ 复验 PASS 已闭；11-17、11-19 两条追记的规则张力仍待另裁 · 90 天复核 2027-02-28）
 **优先级**: 🟡 中
 **触发**: 2026-11-05 加固入库链门禁，回放 `mapping/行业知识图谱_v2_20261105_022714_25篇.json.bak_pre_surgery_20261105`，未参与实施的审核者三轮对抗。
 **硬证据/最小复现**: `python3 tests/test_gates_20261105.py` 修复后 82 PASS / 0 FAIL；`KG_CODE_ROOT=<HEAD 代码> python3 tests/test_gates_20261105.py` 31 PASS / 51 FAIL。① 夹具里 `created_at` 被改的 9 个节点说明改写不走 `update_nodes`：update 闸早就剥 created_at，只有 `add_nodes` 撞存量 id（`kg_merge` 转成 update）才带得进来。② `_fix_asr_misnames` 无条件写 `n["name"] = nm.replace(...)`，update 条目不带 name 时写入空串，合并后清空存量 name（`concept_DomesticDSPVendorStatus`）。③ cite 灌水不止本批：`行业知识图谱_完整数据库.json.bak_pre_promote_20261026_070413`→`行业知识图谱_完整数据库.json.bak_pre_promote_20261105_023028` 这一窗口新增 cite 279 条，单篇最多 119 条（实读备份对比，未逐条复核）。
@@ -1333,7 +1334,8 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 
 
 ## [NOTE-20261108-001] 包一层 Python 跑 track_update 时，subprocess.run 中断会强杀子进程并残留 .lock；Terminal 工具的 command 只收 ASCII
-**状态**: 🔄 已修待验
+**独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: 功能性 PASS，✅ 交 Doctor 落。证据：`track_update.py:663-670` run_child 改 Popen、转发 SIGTERM/SIGHUP、SIGINT 空处理；`:598-605` cmd_run 首次信号后忽略后续 TERM/HUP、finally 删锁；持久测试 `test_dual_forwards_stop_signal_and_releases_lock` 通过（SIGTERM 后 rc=143、无锁、只调 1 个模型）；按原复现路径对进程组发 SIGINT 5 次，锁残留 0/5、第二阶段均未启动；`brain/.skills/update/SKILL.md:50` 已写 Terminal 传 cwd。限制：SIGINT 路径无持久化测试；中断后 dual 退出码 254（子进程 -2 截成 8 位）而非 130，属表象。
+**状态**: ✅ 已修已验（2026-11-30 Doctor 问答板 4A 裁落 ✅ · 依据：未参与实施的审核者复验 PASS · 限制：SIGINT 路径无持久化测试；中断退出码 254 而非 130）
 **优先级**: 🟡 中
 **触发场景**: 为 `/update research files` 新增 `track_update.py dual`，由父进程依次拉起两轮 `run`，并在 Claude Code 里经 `run_in_terminal` 运行。
 **硬证据/最小复现**: 独立审核者用假后端发进程组 SIGINT，后端收信号后 0.7 秒才退出时，`.lock` 残留 4/5；单发 SIGTERM 给父进程时，子进程和后端继续运行。`run_in_terminal` 的 schema 要求 `command` 为可打印 ASCII，含「行业研究」的 `cd` 命令会被拒收（依 schema 实读，未实跑）。
@@ -1344,7 +1346,8 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 **来源**: 2026-11-08 `/update research files` 注册，未参与实施的审核者实测。
 
 ## [NOTE-20261109-001] 追踪件落盘时把检索摘要的数字挂到了不含该数字的来源上
-**状态**: 🔄 已修待验
+**独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: PASS_WITH_LIMITS。限制：外部回源未重做（curl Fingrid 页只拿到 539 字节）。本条「修法」原写「用 WebFetch 回到具体页面」，与升格后的通用教训「WebFetch 也是改写摘要，以 curl 原页为准」不一致——以通用教训为准：回源一律 curl 原页，WebFetch 结果不作数字依据。
+**状态**: ✅ 已修已验（2026-11-30 未参与实施的审核者子代理独立复验 PASS_WITH_LIMITS 代签 · 证据：`美国AI政策与产业追踪-民主党执政预期.md` L207 芬兰改「超过 3GW、约 68GW【摘要】S90」、8 月近 5GW 标「未回源」，L259/L318 改 EEI 25 州加 8 州待批，L203/L210 魁北克与马来西亚标「摘要，页面未定位」；11-19 复发订正在位（DeepSeek 札记 L37「500 亿美元」划线撤回、L17/L59 主体名改珩岫、中移投资）；已升格通用教训 L3953 追记）
 **优先级**: 🟡 中
 **触发场景**: 2026-11-09 把美国 AI 追踪件升 v2，直接使用本场 WebSearch 汇总里的数字和来源列表。
 **硬证据/最小复现**: 未参与撰写的审核者回源：芬兰「已签近 5GW、询问超 50GW、约一成落地」与 Fingrid 半年报（超过 3GW、用电询问约 68GW）不符；大负荷电价州数已由 EEI 10 月更新为 25 州；魁北克电价、马来西亚 GW 等数字不在所标来源的可读内容中。
@@ -1356,7 +1359,10 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 **追记（2026-11-19 · 同根复发第 2 次 · 跨项目第 2 例 → 应升格通用教训）**: DeepSeek 第二轮融资追踪，核实札记 `raw/核实/2026-11-19-DeepSeek第二轮融资追踪核实札记.md` §三 写「首轮投后另一说约 500 亿美元」，该说只出自本场 WebSearch 汇总，所读四篇原文均无；21 经济同篇「估值约500亿美元」说的是月之暗面（未参与实施的审核者 curl 回读查出，已撤）。同场另一形态：WebFetch 返回的是小模型改写的摘要，把出资主体「上海珩岫」写成「恒岫」、「中移投资」写成「中移资本」，curl 原文后才订正。根因同上：汇总/摘要层把多页信息合并改写，数字与主体名和具体页面脱钩。入图部分未受影响——手术脚本对每句入图原话做 `assert q in 原文摘录`（摘录来自 curl 原页），首验时数字已全部可回源。跨项目同族：风险日报 ERR-20261118-004（检索摘要的说法挂到不含它的来源上）。建议修法（补充）：① 入图或落札记的数字、主体名一律以 curl 原文为准，WebSearch/WebFetch 摘要只作线索；② 札记里来自摘要、未回到原页的说法标「摘要·页面未定位」，不与已核口径并列成「两说」。状态维持原条。
 
 ## [NOTE-20261110-001] 只读取数时查到 4 项、涉及 5 个节点的内部自相矛盾：属性键单位后缀与数值差千倍或十倍、描述与名称/属性互斥
-**状态**: 🔄 已修待验（2026-11-10 修复，见文末追记；长鑫市值多口径等「仍开」项未处理）
+**独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: 已修 4 项 PASS（canonical 实读）：950PR/DT `plan_output_2026e_caliber_forecast_wan`=80/20/40 带 `_deprecated_note`；二代电子布 12 组 `_wan_m_per_month_*_caliber_industry_2026` 加废弃注；长鑫上市节点 `listing_date_caliber_official=2026-07-27`、`name_stale_note` 与两条废弃注；Meta 2025 两键废弃注；字节节点描述带【口径注·2026-11-10】；`rules/check_caliber_conflicts.py` 实跑 OK exit 0。整条不闭：`company_CXMT` 描述仍写「2.8-3万亿」「市值一度突破3.3万亿」；`metric_OpticalModuleOrderFulfillment2026E` 描述仍写「方向与 EML 缺口 70%……（P1 已核）一致」；200G EML 仍只见 70% 一种写法；11-17 伴随键复发修法未实施（`Database/行业研究/CLAUDE.md:63,75` 措辞未改、通用教训未升格），伴随键规程须 Doctor 裁。
+**实施（2026-11-30 · CC · Doctor 问答板「全按推荐」）**: 6A：手术脚本 `surgery3_20261130_note1110_residual.py`（候选件 `mapping/行业知识图谱_v2_20261130_note1110_residual.json`，清单 `mapping/_manifest_20261130_note1110_residual.json`）经 `kg_promote` 落图，7757/8355 不变，第 7/11/18/19/20/22/23 项通过，印章更新、wiki 刷新。三处描述均末尾追加、不删旧句：`company_CXMT` 加【口径注】（市场转述「2.8-3万亿」「一度突破3.3万亿」未核，P0 口径募资 579.19 亿、收盘总市值约 3.28 万亿自算）；`metric_OpticalModuleOrderFulfillment2026E` 与 `concept_OpticalModuleLongTermSupplyAgreement` 加【订正】。**新发现**：回源检索 `raw/` 全部 .md，调研情报局 08-19 原文无「70%」，原文里「缺口超 70%」指的是磷化铟衬底（帕米尔 2026-10-11 研究员专栏等 7 处），未找到 200G EML 本体缺口 70% 的原文；~~条目原写的「20–30%（P1 多源）」在 raw 中也未检到，故未补该数字。~~〔此句有误，2026-11-30 复验指出并已更正：raw 中有帕米尔 06-09（约 30%）、08-12 与 09-03（至少 20%-30%）、10-19（约 30%）原文；CC 当时的检索式只认「20-30%」，漏了「20%-30%」写法。已用 `surgery4_20261130_eml_gap_correction.py` 经 `kg_promote` 在两个光模块节点再追加【补正】，7757/8355 不变、门禁全过；另「调研情报局 08-19 原文无「70%」」准确说法是「原文无 EML 缺口 70%」，原文有「百分之七八十」指 2027 订单完成率〕伴随键：`Database/行业研究/CLAUDE.md` 第 22 项与手术规范第 5 条补「`<键>` 取锚前指标名、伴随键不含 `_caliber_`」（备份 `_bak/CLAUDE.md.bak_2026-11-30_companion-key`），升格通用教训 G-X304。
+**复验（2026-11-30 · 未参与实施的审核者 · 第二轮）**: 改动面恰 2 个节点、印章一致、四处帕米尔原文措辞准确（06-09「整体缺口从早前20%-30%收窄至5%-10%」主语为 100G EML，补正未引）；指出 metric 节点【补正】错引前句、两节点把 2026/2027 与 Lumentum 全部 EML 口径并写。CC 已用 `surgery5_20261130_eml_wording.py` 经 `kg_promote` 再追加【更正】【口径注】（7757/8355、门禁全过、`run_all` 23/23），该处待轻量复验。
+**状态**: 🔄 已修待验（2026-11-30 未参与实施的审核者复验：事实订正子项「company_CXMT【口径注】」「70% 实指磷化铟衬底」PASS，审核者代签 ✅〔证据：Tushare daily 688825.SH 2026-07-27 pre_close 8.66 / close 49.00 / +465.82%，668.81 亿股×49.00≈3.28 万亿、×8.66≈5792 亿自洽；raw 帕米尔 2026-10-11「磷化铟衬底…缺口超过70%」；调研情报局 08-19 无 EML 缺口 70%，「百分之七八十」指明年订单完成率〕；2026-12-01 未参与实施的审核者轻量复验：子项「EML 20%-30% 补正」（surgery4＋surgery5）PASS，审核者代签 ✅〔证据：canonical 对 `backups/…bak_pre_promote_20261130_235213` 逐节点比对恰 2 节点仅 description 末尾追加、边与顶层键不变、7757/8355；`_gate_stamp.json` sha256 04671038…c5cc 与 canonical 一致；metric 节点【补正】前无「数值待核」；raw 帕米尔 06-09「2026年全球200G EML…缺口比例在30%左右」、08-12/09-03「明年…200G EML…至少20%-30%的缺口」、10-19 Lumentum「明年需求缺口约30%」与【口径注】年份/范围一致；限：首段 70% 原句按只追加规范保留、靠订正对冲〕；伴随键规程见 G-X304（🔄）；长鑫 HBM 月产能四节点时点锚仍开）
 **优先级**: 🟡 中
 **触发场景**: 2026-11-10 为「中国 AI 硬件 2027 边际变化」推演稿只读抽取 canonical（7582 节点 / 8185 边），未改图。
 **硬证据/最小复现**: 读 `mapping/行业知识图谱_完整数据库.json` 对应节点的 description 与 properties（主会话实读）：
@@ -1382,7 +1388,12 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 **同根复发追记（2026-11-17 · 第 2 次 · 应升格通用教训）**: `outputs/surgery_20261117_deepseek_hetero_train.py` 首跑 `kg_promote` 被第 18 项拦停（canonical 未动）：伴随键写成 `params_threshold_caliber_industry_src`/`_unit`、`mfu_caliber_self_reported_src`、`chip_count_caliber_market_rumor_src`，检测器按 `{指标}_caliber_{scope}` 解析后判「同指标同口径多值」3 处。改为不带锚的 `params_threshold_src`/`_unit`、`mfu_src`、`chip_count_src`（沿 `surgery_20261115_oracle_rpo_fix.py` 写法）后通过（锚键 57 · 真冲突 0）。**根因补充**：`Database/行业研究/CLAUDE.md` 第 22 项与手术规范第 5 条写「`<键>_src`/`<键>_unit` 伴随键」，`<键>` 易被读成完整锚键；两次复发都按这句写。**建议修法**（待 Doctor 裁，未实施）：① CLAUDE.md 两处补一句「伴随键的 `<键>` 取锚前的指标名，伴随键本身不得含 `_caliber_`」；或 ② 第 18 项把以 `_src`/`_unit`/`_note` 结尾的键排除出取值比较。状态维持 🔄。
 
 ## [NOTE-20261111-001] track_update 门禁四处缺陷：数字门禁按字面匹配误拒、长文本硬截断、「修正」关系绕过窗口门禁、发布日早于窗口的条目被采信
-**状态**: 🔄 待修复
+**独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: FAIL（四处缺陷全在，状态准确）：① 单位/量级未归一，`missing_numbers` 实跑「75MW」对 "75 megawatts"、「1000万」对 "10 million"、「350亿美元」对 "$35 billion"、「15万」对 "150,000" 均判缺失（「3.5万个」「70亿至100亿」「2.8倍」对原文能过，误拒出自 WebFetch 转述文本）；② `track_update.py:315-320` clean() 仍 `text[:limit]` 硬切无标记；③ `:388`、`:395`「修正」仍同时豁免窗口与重复链接门禁，测试 `test_old_date_allowed_for_correction` 固化了该行为；④ published 仍由模型自填未对照页面。最小修法：① 归一 万/亿/十亿/百万/MW/megawatt，比对原始抓取文本；② 超限拒收或句界截断加「…」；③「修正」须指明被修正块号，否则按新增过门禁；④ 日期以抓取页面发布时间为准。修不修待 Doctor 定。追记写的「应升格通用教训候选」尚未落。
+**实施（2026-11-30 · CC · Doctor 问答板「全按推荐」）**: 7A：`track_update.py` ① 新增 `MAGNITUDE` 量级折算与 megawatt/gigawatt/kilowatt 归一，来源一侧另收不带单位的 ≥4 位大数（`bare_pairs`），实测 75MW↔75 megawatts、1000万↔10 million、350亿美元↔$35 billion、15万↔150,000 均对上，12亿↔12.5亿、美元↔人民币仍拒；② `clean()` 超长改为尽量句界截断并加「…」；③「修正」须在 affects/summary 写明研究里已有的 `U-YYYYMMDD-NN`，否则按新增过窗口门禁与重复链接门禁，提示词第 6 条同步；④ 新增 `page_dates()`，来源文本里认得出日期时 published 必须是其中之一（拒收「发布日期与来源不符」），认不出则照收并在提案注「发布日期未能与来源对照」。限制：① 中「比对原始抓取文本」做不到——后端 WebFetch 只返回改写摘要，转述类误拒仍在。备份 `_bak/track_update.py.bak_2026-11-30_gate4`、`tests/_bak/test_track_update.py.bak_2026-11-30_gate4`。测试 76/76（改 1 条、新增 4 条），新增 4 条负向测试在旧版上全部失败。
+**复验与补丁（2026-11-30 · 未参与实施的审核者 PASS_WITH_LIMITS → CC 补）**: 复验用 12 次运行真实 stream 回放 211 条数字门禁，10 条真误拒翻为通过、0 条新误拒；新增 4 条测试对旧版全失败。复验构造出的误放已补：① 人民币量级不再对上外币——USD/US$/$、EUR/€、JPY、KRW/₩ 及「billion dollars/euros/yen/won」先归成带币种单位，「350亿元」对 USD/€/yen/won 的 35 billion 均拒；② 来源裸数只认带千分位逗号的（如 150,000），年份「2000」、电话、编号不再作依据。日期门禁回放约 2% 误拒（WebFetch 摘要只留事件日期）已减：URL 路径里的日期也算来源日期、±1 天容许时区差、认「November 20th, 2026」。拒收原因里的数字改为不带指数写法。新增 2 组用例，78/78，`run_all` 23/23。仍有的限制：引用研究里任意一个已有块号即可让「修正」绕过窗口门禁（只能核块号存在，核不了语义）；`11/20/2026`、`20.11.2026` 不认；WebFetch 改写摘要导致的转述类误拒仍在。
+**第三轮（2026-11-30 · 审核者二轮复验 FAIL → Doctor 裁「收紧，宁可误拒」）**: 二轮复验构造出 4 类新误放（HK$/A$ 等被当美元、「亿元」塌成无单位对上 £/CHF/INR、千分位裸数绕过币种、「千亿」解析成千），日期 ±1 天与 URL 日期又让 ④ 原例（页面 Nov 9、填 11-10）被采信。同一放宽思路连续两轮出新漏洞，改方法：数字先按旧版原样比，对不上时才允许折算，且两边币种须一致（同无币种或同一可识别币种），认不出的币种一律记 OTHER、不参与折算；去掉裸数匹配；补「千亿」「trillion」「GW/MW/KW」折算；日期回到严格核对（不认 URL 日期、不放宽 ±1 天，保留序数日识别）。26 个点名与新构造用例全部符合预期；测试 79/79（新增「折算须同一已知币种」「日期严格」两组，④ 原例回归用例在内），`run_all` 23/23。代价：15万↔150,000 这类真误拒回来（Doctor 已接受）。
+**第四轮（2026-12-01 · 审核者三轮复验 FAIL → Doctor 裁「去掉折算，回到原版比法」「认不出日期照收并注明」）**: 三轮复验仍构造出误放（文本里英镑/港币/新台币/万日元等不在单位表，币种被丢后折算对上人民币或美元来源；HK $ 带空格当美元；GWh 当 GW）。按纪律停止补丁、交 Doctor 裁定后：`track_update.py` 的 UNITS/NUMBER/RANGE/UNIT_ALIAS 与 `number_pairs`/`missing_numbers` 整段恢复为改动前原版（脚本比对与 `_bak/track_update.py.bak_2026-11-30_gate4` 逐字一致，仅多一句说明），故相对原版不存在新误放；① 的已知误拒（75MW↔75 megawatts、15万↔150,000 等）照旧。保留：② 截断加「…」、③「修正」须写研究里已有的块号、④ 发布日期严格核对（来源认得出日期时 published 必须是其一，认不出照收并注明，Doctor 裁维持）。测试 77/77（折算类正向用例删除，改为「不做量级换算」负向组），`run_all` 23/23。已知限制：真实事故 Romulus 条（只抓到标题、无日期）仍照收（降摘要 P2 并注明）；正文中引用链接里的日期、「Mayor 10, 2026」这类词会扩大可对照日期集合；「修正」引用任一已有块号即可绕过窗口门禁。
+**状态**: 🔄 已修待验（② ③ ④ 已改并经独立复验，① 按 Doctor 裁回到原版；功能性，✅ 归 Doctor）
 **优先级**: 🟡 中
 **触发场景**: 2026-11-11 `/update all` 运行 `track_update.py dual --apply --force --ids us-ai-policy,ai-agent,shengyi-sif,cpo-stage,optical-comm`，写入 5 个 `U-20261111-01` 块后由未参与实施的审核者回源核验。
 **硬证据/最小复现**: 运行产物 `Database/行业研究/outputs/track_updates/20261111_023211_456585/*.proposal.json`。① 6 项拒收里 4 项被审核者判为误拒：拒收理由是来源缺「75mw」「100亿、70亿」「1000万」「3.5万」，审核者实读来源分别有 "exceeding 75 megawatts"、「70亿至100亿之间」、"10 million"、「约3.5万个」。② `cpo-stage` 第 1 条进展文字在「Counte」处被 300 字上限截断；多条来源名被 60 字上限截断（如缺右括号）。③ `cpo-stage` 第 3 条（源杰科技前三季度）关系标「修正」，实为新增数据点，且数据属窗口外。④ `us-ai-policy` 第 3 条来源页面发布于 2026-11-09 22:43，早于窗口起点 2026-11-10，仍被采信（URL 路径写 11/10，条目日期填 11-10）。
@@ -1395,7 +1406,10 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 **追记（2026-11-14 · 同根复发第 2 次）**: 2026-11-13 `/update all` 定时班 `outputs/track_updates/20261113_223743_564778`（第二阶段）与 `20261113_221933_877118`（第一阶段）共 4 例数字误拒：NationalDesk 原文 `$35 billion` 被判「350亿美元未出现」、dataconomy `$35/55 billion` 同理、CBS `150,000/50,000 square feet` 被判「15 万、5 万」缺失、华尔街见闻中文原文有「约为后者的2.8倍」仍被拒——最后一例说明门禁比对的可能是抓取工具返回的英文转述而非原始页面，单位归一修不掉这一类。另见新缺口：门禁不检查「原文」标签是否真是一手文件，ai-agent 5 条新闻被标「原文」未降级（已以修正块 U-20261113-02 订正）。Doctor 2026-11-14 批回补 2 条（us-ai-policy U-20261113-02、ai-agent U-20261113-03）。同族已两次复发，**应升格通用教训候选**（门禁拿转述文本当原文比对）。
 
 ## [NOTE-20261114-001] 价格层「历史对比」行的 as_of 常写成研报发布日而非基期日
-**状态**: ⚠️ 已知风险（下游已加闸绕过；渊图入库侧未修）
+**独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: 下游闸 PASS（白泽 `fetch_yuantu_prices.py:240-244` 历史行要求 as_of 严格早于 _file_date，否则计 `drop_hist_backdate_fail`）；根因仍在 `kg_ingest.py:243` 提示词「报告未明示则用 {report_date}」。新发现两点：现存 88 条历史类行中 as_of 等于报告日 40 条，另有 5 条 as_of 晚于报告日（本条原未登记）；另一消费端 `prices/price_query.get_series(horizon='历史对比')` 无此闸，会把这些行按 as_of 排成序列返回。入库侧最小修法（须 Doctor 裁）：历史对比行抽不到基期日留空，入库拒收 as_of ≥ 报告日的历史行。维持 ⚠️。
+**实施（2026-11-30 · CC · Doctor 问答板「全按推荐」）**: 8A：`kg_ingest.py` 价格抽取提示词 as_of 改为「历史对比填基期日，报告没写基期日填 null，不得用报告日」；`prices/price_query.py` 新增 `_report_date()`（文件名开头日期或名中 20YYMMDD）与 `hist_backdate_ok()`；写入口 `append_prices` 对历史对比行缺 as_of（不再回落入库日）或 as_of ≥ 报告日一律拒收；`get_series` 对历史对比行同款过滤，报告日不明 fail-closed（与白泽 `drop_hist_backdate_fail` 同口径）。备份 `prices/_bak/price_query.py.bak_2026-11-30_histgate`、`_bak/kg_ingest.py.bak_2026-11-30_histasof`。存量不改：现有 84 条历史对比行中 53 条被查询闸挡下（38 条 as_of=报告日、11 条晚于报告日或为 `2026-01` 这类月精度、4 条报告日不明）；全仓无代码以 horizon=历史对比 调 get_series，属预防。新增 `tests/test_price_hist_backdate.py` 12/12（含 6 条负向），`tests/run_all.py` 23/23。
+**复验与补丁（2026-11-30 · 未参与实施的审核者 PASS_WITH_LIMITS → CC 补）**: 复验 84 条逐条分类与白泽口径重放 0 分歧、12/12、对旧版 6 条负向全失败；限制之一「闸只认 horizon=历史对比，白泽另收 历史/对比历史/对比/历史对比（去年）」已补：`price_query.HIST_HORIZONS` 与白泽同集合，写入口与查询闸均按集合判，新增 2 条用例（14/14），全库历史类 88 条中 55 条被挡，`run_all` 23/23。仍待 Doctor 裁的方向：① `2026-01` 这类月精度基期是否归一到当月 1 日（现 fail-closed 拒收，与白泽一致）；② 历史对比行抽不到基期日时整行拒收还是留空入库（现为拒收；报告日不明的行写入口照收但查询闸不返回）。
+**状态**: 🔄 已修待验（入库侧、查询闸、horizon 变体、日历非法日期崩溃均已改并经独立复验，月精度拒收与缺基期日整行拒收按 Doctor 2026-11-30 裁维持；功能性，✅ 归 Doctor）
 **优先级**: 🟡 中
 **触发场景**: 2026-11-13 白泽大宗 `fetch_yuantu_prices.py` 新增 `ref_changes()`，想用 `prices/commodity_prices.jsonl` 同规格两期点价算参考涨幅，基期取 horizon 为「历史对比 / 历史 / 对比」类的行。
 **硬证据/最小复现**: 当日实读 90 条历史类行中 48 条的 `as_of` 等于来源研报文件名里的发布日（`source_file` 解析出的日期），并非所比较的基期日；直接当基期用会把「两期」算成同一天或倒挂。
@@ -1406,7 +1420,8 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 **来源**: 2026-11-13 白泽大宗会话（agents/白泽/logs/2026-11-14-待核验四态与持续性断更修复及看板重渲.md）；代码 `Projects/Financial/白泽大宗/scripts/data_collection/fetch_yuantu_prices.py` `ref_changes` / `_file_date`。
 
 ## [NOTE-20261123-001] 入库流程第 3 步 `| tee` 收不到 kg_ingest 日志——日志走 stderr，`$BATCH` 只是碰巧抓到
-**状态**: 🔄 已修待验（文档已改；kg_ingest 本体未改）
+**独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: PASS。限制：11-23 后尚无真实 batch 跑过新命令；「kg_ingest 另打一行 stdout」为可选项未做，不影响闭环。
+**状态**: ✅ 已修已验（2026-11-30 未参与实施的审核者子代理独立复验 PASS 代签 · 证据：`Database/行业研究/CLAUDE.md` L238 已为 `2>&1 | tee /tmp/kg_batch.log`、L237 有说明；`kg_ingest.py:60` basicConfig 未指定 stream（写 stderr）；最小复现：仅 `| tee` 捕获 0 字节，`2>&1 | tee` 后 $BATCH 正则可抓到产出文件名；仓内其余 kg_ingest 命令均不带 tee；已升格 G-X289）
 **优先级**: 🟢 低（初登记写成「`$BATCH` 为空」，同日 Doctor 实跑 grep 抓到文件名，已订正影响面）
 **触发场景**: 2026-11-23 帕米尔十三篇批，Doctor 终端照 `Database/行业研究/CLAUDE.md`「新研报入库流程」第 3 步跑 `python3 kg_ingest.py --batch … | tee /tmp/kg_batch.log`；CC 在沙箱挂后台监听等日志出现「最终图谱」。
 **硬证据/最小复现**: batch 逐篇处理期间 `/tmp/kg_batch.log` 一直 0 字节（`ls -la` 实读）；跑完后 2786 字节、INFO/WARNING 行 0 条，内容全是 batch 后自动跑的 quarterly_recheck / region_classify 的 stdout（其中「✓ 写回 …_13篇.json」使 `$BATCH` 的 grep 恰好命中）；`kg_ingest.py` 第 60 行 `logging.basicConfig(level=…, format=…)` 未指定 stream，Python 默认写 stderr，第 1833 行「批量完成：…最终图谱 →」也经 logger 输出。
@@ -1417,7 +1432,8 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 **来源**: 2026-11-23 Code 标签会话（渊图新进 raw 资料 · 帕米尔十三篇批）。
 
 ## [NOTE-20261123-002] 备份文件名的时钟与文件 mtime 相差 8 小时——按文件名排序回放会把旧状态排到后面
-**状态**: ⚠️ 已知风险（未修）
+**独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: 风险属实、未修：`rules/kg_promote.py:190` 仍用 naive `datetime.now()`。逐个对照 11 月 `bak_pre_promote_*`，偏 +8 小时的有 3 份而非 1 份：`20261107_112950`（mtime 03:29:52）、`20261107_115506`（mtime 03:55:07）、`20261113_085340`（mtime 00:53:42），11-07 两份不影响排序但原条目漏记；`shutil.copy` 不保留源 mtime，mtime 即备份时刻，「以 mtime 为准」成立。改带时区时戳会影响 `bak_pre_promote_*` 下游匹配，须 Doctor 裁。其他备份族（bak_pre_recheck 等）未扫。维持 ⚠️。
+**状态**: 📌 常驻（2026-11-30 Doctor 问答板 9A 裁 · 约定：备份回放与排序一律以文件 mtime 为准，不改命名；偏 +8 小时的已知 3 份见复核行 · 90 天复核 2027-02-28）
 **优先级**: 🟢 低
 **触发场景**: 2026-11-23 为第 23 项门禁做历史回放，按文件名排序遍历 `backups/行业知识图谱_完整数据库.json.bak_pre_promote_*`，相邻两份对比。
 **硬证据/最小复现**: `…bak_pre_promote_20261113_085340` 的 mtime 为 2026-11-13 00:53:42（`stat` 实读），内容 7582/8185、不含 11-13 批增量，实为当日最早一份；文件名时钟比 mtime 快 8 小时。按名排序后它落在 `…_051615`（7652/8230）之后，回放报出「59 处存量键被删」的假事故（含 `company_Anthropic.aws_contract_*`、`main_basis_note_20261113`）；核 canonical 现值这些键全在。

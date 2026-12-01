@@ -106,6 +106,7 @@ project: DVA
 **✅ 落签（2026-11-05 · 未参与实施的审核者 · 独立核验后自主落签）**: PASS_WITH_LIMITS——① Mac 源 `dyd/asr_local_qwen3.py` 含 ffprobe>900s → 450s 分段 → 逐段 CLI → 拼接（L50-58 / L95-208）；② `dist/dva-runtime-20260820T150155Z.tar.gz`（sha256 `ae008d4e4377…`＝本条所记部署包）与 `dva-runtime-20260909T123945Z.tar.gz`（`7c3f105392c1…`＝09-09 会话日志所记 install 包）内 `dyd/asr_local_qwen3.py`（sha `6bbaa6613198`）及其单测与 Mac 源逐字一致；③ `python3 -m pytest -q -p no:cacheprovider tests/test_asr_local_qwen3.py` 9 passed rc=0；④ Doctor 快验证据在 `docs/移交VV_ASR长音频分段修复_20260820.md`（single-20260820-152826Z · 32.5min · wav≈1949s>900s 走分段 · 10314 字 · exit=0 无 OOM · asr_status=success）。限：fuxi 生产日志（08-22 起 refill 班是否再现 OOM）盘上不可达未核；VV 独立端到端补验无回执；`Projects/DVA/GOTCHAS.md` 同条副本仍为 🔄（本签只落 brain 件）。
 
 ### [NOTE-20260820-001] single_one.ps1 BOM 丢失复发——修复被覆盖＝发布链有洞
+**裁定（2026-11-30 · Doctor 问答板「全按推荐」）**: 10A：并入给 VV 的派工（`4AI/Shake hands/to VV/CC致VV-DVA自检接入回流链-2026-11-30.md` 第二节），fuxi 侧 build → install → single_one/harvest_one 冒烟回执到后，由未参与实施的审核者据回执落签。
 **状态**: 🔄 已修待部署验证（2026-11-07 Doctor 批 P1-a：Mac 源已改 `tools/fuxi/build_runtime_bundle.py:110-123` 新增 `check_ps1_bom()`、`main()`（L182-198）入包前校验首三字节≠EF BB BF 即 rc=2 拒绝打包、`--skip-bom-check` 逃生开关；P2 `tools/fuxi/install_dva_fuxi.ps1` 第 8 段换入后对 `tools\fuxi\*.ps1` 首三字节逐文件打印 ✓/⚠；自测 Mac 源 11 个 ps1 0 错、无 BOM 负例 rc=2；验收＝下次 build_runtime_bundle → fuxi install 后 single_one/harvest_one 冒烟零人工补件 · 2026-11-07 未参与实施的审核者 subagent 复验 Mac 源改动 PASS）
 **沿革**: ⚠️ 已知风险（2026-08-20 登记）
 **优先级**: 🟡 中
@@ -116,6 +117,7 @@ project: DVA
 **来源**: 2026-08-20 调研情报局单视频任务（字节证据 23 20 73 → EF BB BF）
 
 ### [NOTE-20260820-002] runtime 整体换入丢 `dyd\config.yml`——harvest-links 硬编码路径（发布链洞②）
+**裁定（2026-11-30 · Doctor 问答板「全按推荐」）**: 10A：并入给 VV 的派工（`4AI/Shake hands/to VV/CC致VV-DVA自检接入回流链-2026-11-30.md` 第二节），fuxi 侧 build → install → single_one/harvest_one 冒烟回执到后，由未参与实施的审核者据回执落签。
 **状态**: 🔄 已修待部署验证（2026-11-07 Doctor 批 P1-b：Mac 源已改 `harvest-links.js:229` 认 env `DVA_DYD_CONFIG`（报错信息提示「或设置 DVA_DYD_CONFIG」）；`tools/fuxi/install_dva_fuxi.ps1` 第 4.5 段换入后 `dyd\config.yml` 缺失则从 `runtime.bak.$ts` 补拷、两者皆无只 ⚠ 提示不 throw；第 8 段对照打印在位与否；验收＝下次 build_runtime_bundle → fuxi install 后 single_one/harvest_one 冒烟零人工补件 · 2026-11-07 未参与实施的审核者 subagent 复验 Mac 源改动 PASS）
 **沿革**: ⚠️ 已知风险（2026-08-20 登记）
 **优先级**: 🟡 中
@@ -126,6 +128,7 @@ project: DVA
 **来源**: 2026-08-20 部署现场（single-20260820-151105Z exit=1 → 拷贝后复跑通过）
 
 ### [NOTE-20260820-003] fuxi runtime 补丁不在 Mac 源——换 runtime 即丢（发布链洞③ · 同族升格）
+**裁定（2026-11-30 · Doctor 问答板「全按推荐」）**: 10A：并入给 VV 的派工（`4AI/Shake hands/to VV/CC致VV-DVA自检接入回流链-2026-11-30.md` 第二节），fuxi 侧 build → install → single_one/harvest_one 冒烟回执到后，由未参与实施的审核者据回执落签。
 **状态**: 🔄 已修待部署验证（2026-11-07 Doctor 批 P1-c：Mac 源已改 `harvest-links.js:47` 新增 `PYTHON_BIN = process.env.PYTHON_BIN || 'python3'`、L310/L322/L410 三处 spawnSync 改用之、spawn ENOENT 时打印 error 而非「(无输出)」；`harvest-links.js:258-262` 云凭证检查条件化——`DVA_ASR_BACKEND === 'local-qwen3'`（核自 `dyd/dva_asr.py:88-90` 与 `tools/fuxi/single_one.ps1:35`）时跳过 DASHSCOPE_KEY/TOS_AK/TOS_SK；`install_dva_fuxi.ps1` 第 8 段对照 harvest-links.js 含 PYTHON_BIN/DVA_DYD_CONFIG 字样；验收＝下次 build_runtime_bundle → fuxi install 后 single_one/harvest_one 冒烟零人工补件 · 2026-11-07 未参与实施的审核者 subagent 复验 Mac 源改动 PASS）
 **沿革**: ⚠️ 已知风险（2026-08-20 登记）
 **优先级**: 🟡 中
