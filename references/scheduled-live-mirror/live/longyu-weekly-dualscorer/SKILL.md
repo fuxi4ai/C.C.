@@ -51,9 +51,9 @@ mkdir -p ~/.tushare && grep '^TUSHARE_TOKEN=' Database/.env | cut -d= -f2- | tr 
 5. **刷新6个月趋势**：`python3 score_trend.py` → 落 `Database/龙鱼-标的分析库/趋势/常更标的_分数趋势_{date}.md`（两 scorer 6个月分数序列+边际Δ+驱动维+显著变动旗标）。**看边际变化趋势**：谁在升/降、由哪维驱动、有无拐点。
 6. **刷新个股库看板 artifact**（GAI 项目卡·深色版 · 版式真源=artifact `longyu-stock-library`，本步只刷数据不碰版式）：
    - 跑 `python3 ~/Documents/Database/龙鱼-标的分析库/_index/build_dark_board.py`。定时沙箱够不到 artifact 文件，脚本会用 `_index/board_template.html`（Doctor 在 Mac 上跑过一次即 bootstrap）+ 本周新数据生成完整 HTML 到 `_index/龙鱼个股库看板_暗.html`。
-   - 再用 `update_artifact` 推送：id=`longyu-stock-library`，html_path 指向 `~/Documents/Database/龙鱼-标的分析库/_index/龙鱼个股库看板_暗.html`，update_summary「双scorer周更刷新 · {今天}」。若 update_artifact 读不到该路径，仿 refresh-asset-dashboard 先 `request_cowork_directory` 挂 `~/Documents/Database/龙鱼-标的分析库` 再用挂载点绝对路径。
-   - 若脚本提示"尚无 board_template.html（未 bootstrap）"，说明模板还没生成——**跳过推送**，在收尾里提示 Doctor 去 Mac 终端跑一次 `build_dark_board.py` 以 bootstrap 模板。
-7. **收尾**：报告 ① 待校正队列（|Δ|≥15 + 两分 + 最大分歧维 + 你按「分歧解决方法论」的诊断：是错误〔修方法〕还是真分歧〔共存〕）；② **本周趋势显著变动标的（⚑）及边际驱动维**；③ 看板刷新结果（已推送 / 因未 bootstrap 跳过）；触发 /save 落档。
+   - **本班不推看板**（2026-11-30 Doctor 选择窗裁「精简版上云」）：只生成本地原件，不调用 `update_artifact` / `Artifact` 等发布工具。云端托管页 Longyu Stock Library (Cloud) 由独立发布班 `longyu-stock-library-publish`（周日 PT 06:00）跑 `brain/.tools/artifact_split_longyu.py` 生成精简版后发布；桌面侧栏旧板不再更新。
+   - 若脚本提示"尚无 board_template.html（未 bootstrap）"，说明模板还没生成——**跳过本步（原件不更新）**，在收尾里提示 Doctor 去 Mac 终端跑一次 `build_dark_board.py` 以 bootstrap 模板。
+7. **收尾**：报告 ① 待校正队列（|Δ|≥15 + 两分 + 最大分歧维 + 你按「分歧解决方法论」的诊断：是错误〔修方法〕还是真分歧〔共存〕）；② **本周趋势显著变动标的（⚑）及边际驱动维**；③ 看板原件结果（已生成·发布交由 longyu-stock-library-publish / 因未 bootstrap 跳过）；触发 /save 落档。
 
 ## 铁律
 - 数据真实性：引擎/DeepSeek 失败留『待跑分』，claude 判分须据缓存包真实数据，不拍脑袋、不放水。
@@ -61,6 +61,6 @@ mkdir -p ~/.tushare && grep '^TUSHARE_TOKEN=' Database/.env | cut -d= -f2- | tr 
 - 常更清单唯一真源=`常更标的.json`（Doctor 用 常更标的审核.html 维护）；只跑其中 A股。（历史特跑已退役 2026-08-24，见上。）
 - **分歧解决方法论**（双scorer制度铁律）：分歧不简单按哪方来、不折衷；诊断错误→修判分方法（prompt/锚点/RULES）使错误方回归；真分歧（两方无硬伤）→共存。
 - 6个月趋势=各记录 analyses[] 时间序列（周更累积、不删历史；趋势器按6个月窗口取）。
-- **看板只刷数据不碰版式**：`build_dark_board.py` 只替换 artifact 里 `const PAYLOAD` 一行；CSS/JS（思源宋体·英文数字 Times·GAI 深色卡·左上角标记）以 artifact 为真源。模板 `board_template.html` 由 Mac 上的就地运行自动 bootstrap/更新；定时沙箱够不到 artifact 文件，只能靠模板 + update_artifact。
+- **看板只刷数据不碰版式**：`build_dark_board.py` 只替换 artifact 里 `const PAYLOAD` 一行；CSS/JS（思源宋体·英文数字 Times·GAI 深色卡·左上角标记）以 artifact 为真源。模板 `board_template.html` 由 Mac 上的就地运行自动 bootstrap/更新；定时沙箱够不到 artifact 文件，只能靠模板生成原件；云端发布由独立发布班完成（见第 6 步）。
 - **判分方法订正须显式标注**：若本轮因铁律补适用/口径修正造成周环比跳变（非基本面变化），必须在收尾里单列「方法订正」段，否则会污染6个月趋势的边际读数。
 - 自主任务：结束写 self-audit，不打 PRD 的 ✓（✓ 只 Doctor 打）。

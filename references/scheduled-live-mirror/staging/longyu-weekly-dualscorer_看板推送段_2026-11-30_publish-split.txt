@@ -1,0 +1,3 @@
+## 看板推送（2026-11-30 Doctor 选择窗裁「精简版上云」· 覆盖正文里的推送写法）
+
+本班不再推任何看板。正文第 6 步只跑 `build_dark_board.py` 生成本地原件 `~/Documents/Database/龙鱼-标的分析库/_index/龙鱼个股库看板_暗.html`；不调用 `update_artifact`、`Artifact` 或任何发布工具，也不向 `pending-artifact-push.jsonl` 登记。云端托管页 Longyu Stock Library (Cloud) 由独立发布班 `longyu-stock-library-publish`（周日 PT 06:00）读本地原件、跑拆分器后发布。收尾第 ③ 项写「看板原件已生成 · 发布交由 longyu-stock-library-publish」或「原件未生成：<原因>」。
