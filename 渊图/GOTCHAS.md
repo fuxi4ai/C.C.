@@ -1482,12 +1482,15 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 **来源**: 2026-12-01 Code 标签会话；V.V. 来信第 3 项。
 
 ## [NOTE-20261201-004] 改名脚本漏了第六面：`price_index.json` 的去重台账没跟着改名，32 篇会被价格补提重抽
-**状态**: ⚠️ 已知风险（未修；是否补改名脚本、是否回填台账属功能性改动，待 Doctor 裁）
+**状态**: ✅ ①② 已验（改名脚本第六面、32 篇回填——未参与实施的审核者 2026-12-01 独立复核判 PASS_WITH_LIMITS 并给出落签意见，C.C. 转录；真实 `--apply` 含 fuxi 往返未跑）· ⚠️ ③ 其余 22 篇未处理，仍是已知风险
 **优先级**: 🟡 中
 **触发场景**: 2026-12-01 给 `prices/price_extract.py` 补通道筛选后，对真实目录预览发现 md 通道有 54 篇不在 `price_processed` 台账。未参与实施的审核者复核时查明了大半原因。
 **硬证据/最小复现**: 54 篇全部在 `index.json` 标 `kg_processed: true`。其中 32 篇带 `_file_before_meeting_rename`（全库带该标记的也正好 32 条）：这 32 个旧名全部在 `price_processed` 里，新名 0 个在。`scripts/rename_to_meeting_date.py` 全文无 `price_index` / `price_processed`（审核者实跑 grep）。其余 22 篇（4 篇抖音转录、18 篇 2026-10 帕米尔）在 `index.json` 无 `single_patch`、`mapping/_singles/` 无对应件——审核者推断是经手工 patch 入图、没走 `kg_ingest.extract_from_file` 的记账点（第 1418 行），只抽查 6 个文件名、命中 2 个，未逐一证实。
 **根因**: 改名脚本同步 raw 文件、`index.json`、图谱、`commodity_prices.jsonl`、wiki 五面，没有同步价格去重台账 `prices/price_index.json`。台账只由 `kg_ingest.extract_from_file` 记账，手工 patch 通道不经过它。
 **影响面**: 裸跑 `prices/price_extract.py --batch` 会把这 54 篇全抽一遍；32 篇改名件里 27 篇已有新名下的价格行，去重键含模型产出的品名与规格，措辞一变就成重复行。该脚本另写死 `confidence_level: "C1"`，也不过 `price_query.append_prices` 的股价闸与孤儿 node_id 闸。`kg_ingest --batch` 不受影响（它按 `index.json` 去重）。22 篇里有 2 篇已有 2026-10-15 入库的价格行（共 13 行）却不在台账，写入途径未查明。
-**修复/建议修法**: ① 改名脚本补第六面：把 `price_processed` 里的旧名换成新名；② 一次性回填：把这 32 个新名补进台账；③ 22 篇手工 patch 件是否补记台账另议。均未做。
-**预防门禁**: 暂无。`prices/PRICE_LAYER.md` 的 B 步已提示该脚本退役、裸跑会抽这 54 篇。
+**修复/建议修法**: ① 改名脚本补第六面：把 `price_processed` 里的旧名换成新名；② 一次性回填：把这 32 个新名补进台账；③ 22 篇手工 patch 件是否补记台账另议。
+**追记（2026-12-01 · 实施）**: ①② 已做。`scripts/rename_to_meeting_date.py` 新增第 ⑥ 面（演练时统计、执行时备份并把台账里的旧名换成新名、落地后核无残留），`tests/test_sync_obsidian_industrial.py` 的改名用例扩到断言台账（成功路径换名、fuxi 失败路径不动）。存量由 `scripts/backfill_price_index_renames_20261201.py` 回填：名对取自 `index.json` 的 `_file_before_meeting_rename`，32 对全部满足「旧名在台账、新名不在、新名文件在盘、旧名文件不在盘」；写前备份 `prices/_bak/price_index.json.bak_2026-12-01_改名回填前`（sha256 前 16 位 fd64984ecbc4cf33），回填后台账 897 条不变、移除 32 新增 32、其余键不变（sha256 前 16 位 bf8e1904cbf41427）；重跑报「无需回填」。回填后 `price_extract.batch_files` 对真实目录 md 通道由 54 件降为 22 件。③ 未做。
+**预防门禁**: `tests/test_sync_obsidian_industrial.py` 的改名用例断言台账（成功路径换名且其余不动、fuxi 失败路径不动）；`prices/PRICE_LAYER.md` 的 B 步提示该脚本退役、裸跑仍会抽余下 22 篇。
 **来源**: 2026-12-01 Code 标签会话；独立复核报告（价格补提脚本改动）。
+**追记二（2026-12-01 · 独立复核 PASS_WITH_LIMITS · 实错 0）**: 审核者独立复算：备份与提交版逐字节相同；用备份加 32 对名对重建的字节与现文件完全相同（没有多动或少动）；仍引用旧名的价格行 0；回填后 md 待抽 22、pdf 0。对改名脚本副本做 5 种变异（第六面不执行、提前到 fuxi 之前写、只加不删、丢其余键、不排序）均有用例失败。回填脚本在假数据上验证了四种条件不满足时整批不动、备份已存在时拒绝、重跑幂等。**已知残余（未修）**: ① 第六面与其余五面一样按文件名逐字比对，盘上名为 NFD 时会漏换且核验照报无残留；② 台账在统计阶段读入、fuxi 改名后才写回，其间并行会话的记账会被旧副本覆盖（index 与图谱同此模式）；③ 22 篇里有 2 篇（10-13 PCB 铜箔 8 行、10-14 兴森调研 5 行）已有价格行却不在台账，裸跑会重抽；④ 范围外、未核：改名脚本直接写图谱文件，是否触发质检第 21 项印章不一致没有查，属本轮改动之前就有的问题。另：审核者演练时见真仓当前有 13 篇待改名（其中 12 篇旧名在台账）。
+
