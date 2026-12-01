@@ -206,19 +206,37 @@ def seg_until(txt, start, marker):
     nxt = re.search(marker, body, re.M)
     return body[:nxt.start()] if nxt else body
 
+# 无方括号的编号标题（2026-11-30 Doctor 批「改生成器解析」· 司南 ERR-20261130-003 影响面：烛照九阴
+#   `### ERR-20261125-001 · 标题`）。GOTCHA-NNN / G-NN 另有分支，这里排除；模板占位（YYYYMMDD/NNN）不算条目。
+NB_HEAD = r"^#{2,3} (?!\[)(?!(?:GOTCHA|G)-\d+\s*[:：·—-])([A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+)\s*[:：·—-]+\s*(.*)$"
+ID_TOKEN = re.compile(r"\b[A-Z][A-Z0-9]*-[A-Za-z]*\d")
+# brain 分支的告警单独存：下面 Projects 分支会重置 SOURCE_WARNINGS（该重置的去留不在本次范围）
+BRAIN_WARNINGS = []
+
 # 1) 各项目 GOTCHAS：H2 格式（渊图/烛照九阴/龙鱼五力/风险日报等）
 for d in sorted(os.listdir(BRAIN)):
     p = os.path.join(BRAIN, d, "GOTCHAS.md")
     if not os.path.isfile(p):
         continue
     txt = open(p, encoding="utf-8").read()
+    parsed = set()  # 已解析成条目的标题起点，用于下面的未解析告警
+    # 方括号条目的正文也在无方括号编号标题处截断，否则前一条会吞掉后一条的状态行（2026-11-30）
     for m in re.finditer(r"^## \[([^\]]+)\]\s*(.*)$", txt, re.M):
-        add(d, m.group(1), m.group(2).strip(), seg_until(txt, m.end(), r"^## \["), f"{d}/GOTCHAS.md")
+        parsed.add(m.start())
+        add(d, m.group(1), m.group(2).strip(), seg_until(txt, m.end(), r"^## \[|" + NB_HEAD), f"{d}/GOTCHAS.md")
     # H3 格式（剑酒青丘）
     for m in re.finditer(r"^### \[([^\]]+)\]\s*(.*)$", txt, re.M):
-        add(d, m.group(1), m.group(2).strip(), seg_until(txt, m.end(), r"^### \[|^## \[|^## "), f"{d}/GOTCHAS.md")
+        parsed.add(m.start())
+        add(d, m.group(1), m.group(2).strip(), seg_until(txt, m.end(), r"^### \[|^## \[|^## |" + NB_HEAD), f"{d}/GOTCHAS.md")
+    # 无方括号编号标题（烛照九阴 `### ERR-… · 标题`）：brain 来源，状态照 status_of 判
+    for m in re.finditer(NB_HEAD, txt, re.M):
+        if "YYYYMMDD" in m.group(1) or "NNN" in m.group(1):
+            continue
+        parsed.add(m.start())
+        add(d, m.group(1), m.group(2).strip(), seg_until(txt, m.end(), r"^#{1,3} "), f"{d}/GOTCHAS.md")
     # 无方括号 H2/H3 格式（2026-11-05 并入：白泽大宗 `### GOTCHA-NNN: 标题`、星空 `### G-NN · 标题`；照 Projects 分支写法）
     for m in re.finditer(r"^#{2,3} ((?:GOTCHA|G)-\d+)\s*[:：·—-]+\s*(.*)$", txt, re.M):
+        parsed.add(m.start())
         body = seg_until(txt, m.end(), r"^#{2,3} ")
         # 这两种格式只经并入进 brain，状态多为表格行/文字开放词（如「待老师核订」），沿用并入前 Projects 分支的 project_status 判法，不改判
         add(d, m.group(1), m.group(2).strip(), body, f"{d}/GOTCHAS.md", status=project_status(body, m.group(2).strip()))
@@ -228,6 +246,13 @@ for d in sorted(os.listdir(BRAIN)):
     # 表格索引格式（PEC G-01~G-14 全表索引行）
     for m in re.finditer(r"^\|\s*(G-\d+)\s*\|\s*([^|]+)\|\s*([^|]+)\|", txt, re.M):
         add(d, m.group(1), m.group(2).strip(), "", f"{d}/GOTCHAS.md 全表索引（正文在 Projects/PEC/GOTCHAS.md）")
+    # 带编号、带状态行却没被解析成条目的标题 → 索引头告警（2026-11-30：防同类格式再静默漏收）
+    heads = list(re.finditer(r"^#{2,3} (.*)$", txt, re.M))
+    missed = [h.group(1)[:30] for j, h in enumerate(heads) if h.start() not in parsed
+              and ID_TOKEN.search(h.group(1)) and "YYYYMMDD" not in h.group(1) and "NNN" not in h.group(1)
+              and re.search(r"^\s*(?:[-*]\s*)?(?:\*\*)?状态", txt[h.end():heads[j + 1].start() if j + 1 < len(heads) else len(txt)], re.M)]
+    if missed:
+        BRAIN_WARNINGS.append(f"未解析标题 {len(missed)} 个（带编号与状态行，未进索引）：{d}/GOTCHAS.md：" + "；".join(missed))
 
 # 1b) canonical 落在 Projects/ 的 GOTCHAS（2026-11-04 Doctor 批「修生成器」· ERR-20261104-004）
 #     显式白名单，不递归扫：DVA 为历史副本（权威在 Codex 镜像仓）、烛照九阴为退役指针，都不进来。
@@ -333,9 +358,9 @@ lines = [
     f"> 生成：{now} · 生成器 brain/.tools/build_experience_index.py（v2）· 重跑幂等",
     "> 字段 10 项（**2026-09-29 加第 10 项「触发条件」** · 承 Doctor 批）：条目ID · 类型 · 日期 · 状态 · 机器化 · 标题 · 证据指针 · 来源主体（节头） · 对侧状态（- 未见 / 👁已扫描未命中 / ⚑已预警 / ✓已复验）。",
     "> 状态闭集：✅已修复/已沉淀 · 🔄待修复/已修待验 · ⚠已知风险 · ⏳旧状态词 · 📌常驻（长期有效的提醒，不计开放也不计未标 · 2026-11-05 Doctor 裁 9A）· —未标。**触发条件＝从条目自带的「警报信号／判据／做法／强制问询／预防门禁」抽一行**（2026-09-29 起；原为「＝标题摘要」，已取代）；正文按指针取。",
-    "> 覆盖：brain 各项目 GOTCHAS（H2/H3/列表粗体/表格四格式）+ Projects/ 下白名单 GOTCHAS（" + "、".join(n for n, _ in PROJECT_SOURCES) + "）+ 通用教训 + 经验库 EXP。Projects 来源的证据指针相对 brain/。**去重键＝来源节＋条目ID**（2026-11-07 Doctor 裁 2A）：仅同来源同 ID 才合并，跨来源撞号各自成条（引用须带来源）。",
+    "> 覆盖：brain 各项目 GOTCHAS（H2/H3/列表粗体/表格四格式 + 无方括号编号标题）+ Projects/ 下白名单 GOTCHAS（" + "、".join(n for n, _ in PROJECT_SOURCES) + "）+ 通用教训 + 经验库 EXP。Projects 来源的证据指针相对 brain/。**去重键＝来源节＋条目ID**（2026-11-07 Doctor 裁 2A）：仅同来源同 ID 才合并，跨来源撞号各自成条（引用须带来源）。",
     "> 未纳入：" + NOT_COVERED + "。**「开放 0」只表示已入索引的条目中无开放项；「未标」＝条目无可判定状态，不等于已闭。**",
-    *[f"> ⚠ {w}" for w in SOURCE_WARNINGS],
+    *[f"> ⚠ {w}" for w in BRAIN_WARNINGS + SOURCE_WARNINGS],
     "",
     f"## 总览（{len(entries)} 条 · {len(by_proj)} 个来源）",
     "",

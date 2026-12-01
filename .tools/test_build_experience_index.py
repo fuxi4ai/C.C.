@@ -169,6 +169,40 @@ def main():
         check("多条状态行：brain 无行首状态行沿用首处 ⚠", " ⚠ " in row4("ERR-20261124-202"))
         check("多条状态行：brain 行中引用不算", " ✅ " in row4("ERR-20261124-203"))
 
+    # 2026-11-30 无方括号编号标题（烛照九阴 `### ERR-… · 标题`）：进索引；前一条方括号条目不吞它的状态；占位/无分隔符的不当条目，后者告警
+    with tempfile.TemporaryDirectory() as docs6:
+        os.makedirs(os.path.join(docs6, "Claude/brain/permanent"))
+        write(docs6, "Claude/brain/烛照九阴/GOTCHAS.md",
+              "# x\n\n## [NOTE-20260101-001] 前一条已闭\n**状态**: ✅ 已修复\n\n---\n\n"
+              "### GOTCHA-002: 并入格式\n| **状态** | ✅ 已修复 |\n\n"
+              "### ERR-20260102-001 · 无方括号开放条目\n\n**状态**: 🔄 待修复\n\n"
+              "### ERR-20260103-002 · 无方括号已闭条目\n**状态**: ✅ 已修复\n**追记**: x\n\n"
+              "### ERR-YYYYMMDD-NNN · 模板\n**状态**: 🔄\n\n"
+              "### BUG-7 漏了分隔符\n**状态**: 🔄 待修复\n\n"
+              "### 修复记录\n**状态**: 🔄 无编号小节不告警\n\n"
+              "## [ERR-20260104-001] 之后的方括号条目\n**状态**: ⚠️ 已知风险\n\n"
+              "## ERR-20260107-001 — H2 无方括号开放\n**状态**: 🔄 待修复\n\n"
+              "### ERR-20260108-001 · 纯文字状态走 brain 判法\n**状态**: 待修复\n")
+        write(docs6, "Claude/brain/剑酒青丘/GOTCHAS.md",
+              "# x\n\n### [ERR-20260106-001] H3 方括号已闭\n**状态**: ✅ 已修复\n\n"
+              "### ERR-20260109-001 · 紧跟的无方括号开放条目\n**状态**: 🔄 待修复\n")
+        idx6 = build(docs6)
+        row6 = lambda eid: next((l for l in idx6.splitlines() if l.startswith(f"- `{eid}`")), "")
+        cnt6 = lambda eid: sum(l.startswith(f"- `{eid}`") for l in idx6.splitlines())
+        check("无方括号：开放条目进索引且判 🔄", " 🔄 " in row6("ERR-20260102-001") and "烛照九阴/GOTCHAS.md" in row6("ERR-20260102-001"))
+        check("无方括号：已闭条目判 ✅", " ✅ " in row6("ERR-20260103-002"))
+        check("无方括号：前一条方括号条目不吞后条状态", " ✅ " in row6("NOTE-20260101-001"))
+        check("无方括号：之后的方括号条目照常", " ⚠ " in row6("ERR-20260104-001"))
+        check("无方括号：模板占位不当条目", "YYYYMMDD" not in "".join(l for l in idx6.splitlines() if l.startswith("- `")))
+        check("无方括号：GOTCHA-NNN 不重复入索引", cnt6("GOTCHA-002") == 1 and " ✅ " in row6("GOTCHA-002"))
+        check("无方括号：漏分隔符的编号标题不当条目但告警",
+              cnt6("BUG-7") == 0 and "⚠ 未解析标题 1 个（带编号与状态行，未进索引）：烛照九阴/GOTCHAS.md：BUG-7" in idx6)
+        check("无方括号：无编号小节不告警", "修复记录" not in idx6)
+        check("无方括号：条数守恒", "- 烛照九阴: 7 条" in idx6 and "- 剑酒青丘: 2 条" in idx6)
+        check("无方括号：H3 方括号条目不吞后条状态", " ✅ " in row6("ERR-20260106-001") and " 🔄 " in row6("ERR-20260109-001"))
+        check("无方括号：H2 写法也解析", " 🔄 " in row6("ERR-20260107-001"))
+        check("无方括号：状态走 brain 判法（纯文字不判开放）", " — " in row6("ERR-20260108-001"))
+
     # 参数解析（2026-11-24 · G-X236 同根第三次复发）：--help 与未知参数不得写盘；--out 只写预跑目录
     with tempfile.TemporaryDirectory() as docs5, tempfile.TemporaryDirectory() as pre:
         perm5 = os.path.join(docs5, "Claude/brain/permanent")
