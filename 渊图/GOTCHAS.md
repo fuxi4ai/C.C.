@@ -1444,7 +1444,7 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 **来源**: 2026-11-23 Code 标签会话（问答板 31A 落地时历史回放）。
 
 ## [NOTE-20261201-001] 可信度 P→C 迁移后的遗留：正文仍写 P 级、迁移前的 batch 会被拦；P4 无定义（已并入 C3）
-**状态**: ⚠️ 已知风险（迁移本身见 PRD `logs/checkpoints/2026-12-01_渊图可信度P转C迁移_PRD.md`，待独立验收）
+**状态**: ⚠️ 已知风险（迁移本身见 PRD `logs/checkpoints/2026-12-01_渊图可信度P转C迁移_PRD.md`，2026-12-01 Doctor「PRD过」已验收；本条记的是迁移后的遗留，仍开）
 **优先级**: 🟡 中
 **触发场景**: 2026-12-01 Doctor 裁定渊图可信度 P0–P3 一次性改 C0–C3（只换字母）。CC 用手术候选件 + `kg_promote` 迁移 canonical 25,905 处、价格层 1,319 行，代码与文档同步。
 **硬证据/最小复现**: ① 迁移后 canonical 结构化字段 P 级残留 0，但 description/note/reference/verdict 等自由文本、wiki 描述引文、追踪研究正文里仍有大量「P1 已核」「P2 未核」（wiki 104 个文件含 P 字样，均为描述文字）；② `kg_promote` 与 `kg_merge_safe` 新增可信度字母闸，带 P 级的候选件/patch 被拦（`tests/test_cred_level_c.py` N1/N2）；③ 盘点时发现 9 条 `confidence_level: "P4"`（投知君君、Boss老白转录，`confidence: low`），规则从未定义 P4，先按「只统一字母」映射为 C4，同日 Doctor 裁定并入 C3，已二次 promote（`surgery_20261201_cred_c4_to_c3.py`）。另有 6 处带注释的级别值（「P2（转述）」等 5 处、边顶层「P0+分析」1 处），Doctor 裁保持原样只换字母。
