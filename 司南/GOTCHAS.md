@@ -143,6 +143,7 @@ project: 司南
 **影响面**: 所有绑定本机的云端班次；folders 为空的班次照常触发、平台记 SUCCEEDED，但会话内无挂载、静默无产出。
 **处置流程**: 换机 → 新机 app 逐班关开「Require this computer」→ 每班当场核 `folders` 是否仍为 `~/Documents`（白泽周报另含 `Documents/Claude/Artifacts`）→ 不在则补 → 以 `list_triggers` 回读 folders_state 与首班实际产出为验收。`last_run` 运行秒数不可作判据（11-28 有实产出的班也只记 2–3 秒）。
 **来源**: logs/2026-11-30-换机后云端班次重绑与启用.md · 同日 ERR-20261130-001。
+**追记（2026-12-01 · Code 标签 · 实读运行日志）**: `brain-dream-daily`（`trig_01PZU9bKngpB7yDrCuNUdHQ3`）换机后没有重绑：`bound_device` 为空。12-01 02:11Z、12-01 12:36Z 两次运行都只跑了约 17–20 秒，会话里连 `mcp__remote-devices__*` 工具都没有（ToolSearch 返回「No matching deferred tools found」），判「挂载缺失」后推送通知、零产出。11-28 02:48Z 那次运行跑了约 4 分钟，`_dream_state.json` 的 last_run 也停在 11-28T02:52Z，两者吻合。另一种失败形态见 ERR-20261201-001 追记：班已绑定设备，平台层 folders 也是 PRESENT，但设备侧 `connectedFolders` 为空。
 
 ## [ERR-20261130-003] 经验索引 11-27 后没重建，三天内新登记的条目 /resume 看不到；其间还有会话直接手改索引行，让它看起来是新的
 **状态**: ✅ 已修复（2026-11-30 Doctor 验收通过 · 功能修复；独立复核两轮 PASS_WITH_LIMITS · 提交 `435a4be7`；烛照九阴两条格式缺口不在本条修复范围，另行裁定）
@@ -164,7 +165,7 @@ project: 司南
 **状态**: ✅ 已修复（2026-11-30 Doctor 验收通过格式缺口修复 · 独立复核 PASS_WITH_LIMITS · 提交 `ad7ebe01`；本条主体与格式缺口均已闭）
 
 ## [ERR-20261201-001] 新建发布班首次手动试跑零产出：平台记 SUCCEEDED，盘上无产物、无待推登记、托管页未前进，会话在第 2 步拆分器之前即停
-**状态**: 🔄 待修复（根因未核，需 Doctor 看会话 `cse_0149oKHrSLtGXJKtLwWTxBXa` 转录；12-06 首次自然运行前定）
+**状态**: 🔄 待修复（2026-12-01 根因已核：设备侧未给本班授权文件夹，见文末追记；修法需 Doctor 在桌面 app 操作，12-06 首次自然运行前做）
 **优先级**: 🟡 中
 **触发场景**: 2026-12-01 交互会话按建班指令卡第 5 步试跑龙鱼个股库发布班 `longyu-stock-library-publish`（`trig_01CMXxL5488hU9xpjLGmrhnc`）。08:09Z 调 `fire_trigger`，调用在设备运行批准处阻塞到 08:47Z 才返回「run approved」；会话 08:47:22Z 开跑。
 **硬证据/最小复现**: ① `list_triggers` 实读 last_run：fired 08:47:22Z、finished 08:47:25Z、`ROUTINE_RUN_STATUS_SUCCEEDED`；② 至 09:22Z（35 分钟）`brain/.tmp/artifact-publish/longyu-stock-library/` 下 manifest.json、published.json 未重写（published ts 仍 06:43:25Z）、`pending-artifact-push.jsonl` 无 `task=longyu-stock-library-publish` 行、`get_artifact` 版本仍 `1796107405-fb33`；③ 对照：交互会话 09:22Z 以整挂 Documents 同构路径手跑拆分器 `split ok · artifact 173829 chars sha d2b0f1ea · source sha a0e50762`、exit 0，assets 与 hosted_assets 一致——拆分器与新数据无碍。拆分器失败按提示词会登记待推，而待推无行，推断会话停在第 1 步或某个需人工批准的工具上（推断，未核）。独立复核（未参与实施的 subagent）PASS_WITH_LIMITS。
@@ -174,3 +175,10 @@ project: 司南
 **预防门禁**: 新建定时班的验收以产出三处（产物、待推、线上版本）为准，平台 SUCCEEDED 与运行秒数不作判据（同 ERR-20261130-002、EXP-20261104-005-T ③）。
 **同族**: ERR-20261130-001（告警判据失明）、ERR-20261130-002（folders 清空后静默无产出）——同为「平台成功、业务零产出、无告警」，本仓第三例 → 应升格通用教训（待 /consolidate，不自行闭环）。
 **来源**: logs/2026-12-01-龙鱼发布班建班执行与首次试跑.md · `references/scheduled-live-mirror/官方端适配指令卡-2026-11-04.md` 2026-12-01 两条追记。
+
+**追记（2026-12-01 · Code 标签「查发布班停摆根因」场 · 实读运行日志）**: Code 标签的 `RemoteTrigger`（`list_runs` / `get_run_log`）能读云端班的会话日志，上一场「看不到转录」的缺口就此补上。
+- **根因（实读）**：试跑会话 `cse_0149oKHrSLtGXJKtLwWTxBXa` 第一次调 `device_bash` 即报「No folders are connected to this device for the current session」，`get_device_info` 返回 `connectedFolders: []`、`Documents` 标「requiresGrantBeforeListing」。会话按前置段判「本轮挂载缺失」后停：待推清单也在同一个挂载里，所以写不进去；会话两次调用 `PushNotification`，结果均为「Mobile push requested」。原列的甲（等人工批准）、乙（缺 Artifact 工具）、丙（中途中断）**三条候选都不成立**；原文「无任何告警」也不成立，班确实推送过手机通知，只是没有落盘留痕，巡检看不到。
+- **两层文件夹不是一回事（实读 · 机制属推断）**：平台层 `derived_state.folders_state=FOLDERS_STATE_PRESENT`、`folders=["/Users/lunarabbit/Documents"]`，会话开头也收到「The user connected … Documents」的系统提示；但设备层 `connectedFolders` 是空的。报错原文给出的补法是桌面 app 的「Add folder」按钮，或 `device_request_folder_access`（要人工批准，无人值守会卡住）。推断：设备侧授权要在 Mac 的桌面 app 里给，`create_trigger` 带 `folders` 只写了平台层。
+- **影响面扩大（ai、eal 实读，main 推断）**：`risk-daily-publish-ai` 在 `list_runs` 里能看到的 3 次运行（11-26 07:39Z、11-28 02:47Z、11-30 17:39Z）**全是同一个报错**。`risk-daily-publish-eal` 11-28 02:47Z 那次也是同一个报错（会话 02:47:49Z 结束），11-30 那次没有读日志。`risk-daily-publish-main` 两次运行（11-28、11-30）都没有读日志，因为配置相同，推断情况相同。这期间风险日报托管页确实有更新，每个 `published.json` 只留最新一条：`risk-daily-ai-alarm/` 最新是 12-01 02:10Z，`risk-daily/` 最新是 12-01 07:29Z，`risk-daily-eal-starfield/` 最新是 11-28 02:55:58Z，这个时刻在 eal 班那次会话结束之后。构建班 `refresh-risk-daily` 也会写 `published.json`，所以单看这个文件分不出是谁发的，来源未核。ai 班可以排除，因为它的运行全部报错（实读）。原文「同型独立发布班（风险日报三班）11-26 起稳定发布，可作对照」：对 ai、eal 两班实读不成立，对 main 班是推断不成立。
+- **修法（待 Doctor）**：在 Mac 的桌面 app 里，给 `longyu-stock-library-publish` 和 `risk-daily-publish-{ai,main,eal}` 四个班逐一用「Add folder」挂上 `Documents`，再手动跑一次，回读日志里 `connectedFolders` 不为空才算修好。风险日报三班每天 PT 09:3x 左右触发，不修就继续空跑。
+- **预防门禁补一条**：新建或重绑的班，验收除了看产出三处，还要用 `get_run_log` 读首跑日志，确认第一次调 `device_bash` 没有报错；平台层 `folders_state=PRESENT` 不算挂载成功的证据。
