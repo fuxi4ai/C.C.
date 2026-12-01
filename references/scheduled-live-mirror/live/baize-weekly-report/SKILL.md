@@ -75,9 +75,9 @@ pip install tushare --break-system-packages -q   # 沙箱每会话全新
 
 【Stage 1.5 · 龙鱼个股库同步（领域分库 2026-06-29：公司六维=龙鱼库公司级真源，已无 ingest 镜像步）】受益榜位为 Top 20，但**仅鲜价商品的真实标的可入榜**（缺价不算、不以占位股凑数）；标的池与六维/估值分均取自龙鱼五力个股库。
 1) ~~同步六维到 longyu_scores.json~~ **【已弃用】**——领域分库后周报由 build_weekly_report 经 `lib_public_read.lookup_company` **实时读龙鱼库 records**（公司级真源），无需再 ingest 镜像。要让某股六维进榜，**确保它在龙鱼库有评分**即可：Stage 0.5[4] 的六维 LLM 评分（`score_with_llm`）已经 `record_writer.upsert_analysis` **自动落龙鱼库 records**——这就是「沙箱自动化跑分落库」。某股龙鱼库无评分则周报留『待跑分』，绝不以分位充总分。
-2) 扩充标的池(凑向 20，可选)：从龙鱼个股库导出受益股，按模板(sync_longyu_universe.py --template)填入 P0/P1 来源后，
+2) 扩充标的池(凑向 20，可选)：从龙鱼个股库导出受益股，按模板(sync_longyu_universe.py --template)填好来源与可信度 cred_level（C0 一手 / C1 权威二手；旧写法 P0/P1 脚本会自动换算）后，
    python3 scripts/data_collection/sync_longyu_universe.py --expand-universe data/weekly/universe_add.csv  # upsert 进 stocks_fundamentals.json + business_breakdown(受益关系)
-   缺 data_source/priority 的行会被拒收（铁律）。**新受益 ts_code 入池后，须经 Stage 0.5[1/3] batch_score 拉数 + [4] 六维 LLM 评分 → 自动落龙鱼库**，榜上其六维方能填入（沙箱自动化闭环）。鲜价补齐 + 标的入库后，榜自然向 20 收敛。
+   缺 data_source 或可信度、或可信度不是 C0/C1 的行会被拒收（铁律）；库内已订正过的可信度不会被导入覆盖（2026-12-01 priority 拆字段 · 白泽大宗 NOTE-20261201-001）。**新受益 ts_code 入池后，须经 Stage 0.5[1/3] batch_score 拉数 + [4] 六维 LLM 评分 → 自动落龙鱼库**，榜上其六维方能填入（沙箱自动化闭环）。鲜价补齐 + 标的入库后，榜自然向 20 收敛。
    注：龙鱼**财务/估值评分**(batch_score.py)与**六维 LLM**(score_with_llm_apiyi.py)均沙箱可跑（见 Stage 0.5）——若某股分值缺，可即时补跑；补不上的如实留『待跑分』，不阻塞出报告。
 
 【Stage 2 · 双面交叉验证】对弹性 Top 20 受益公司，逐家三路取证：
