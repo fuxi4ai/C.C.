@@ -509,6 +509,7 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 **处置**: benefit_relations 无 note/status/credibility 列（列仅 commodity…data_source…priority…raw_json），无法行内打 flag，故「待核验」落本错题本、库值 0.4 不动；核清分母口径（总营收 vs 光模块收入）后回写统一。若要行内 flag 需 ALTER TABLE 加列，另案。
 **预防**: 真源裁定（表级）与单值存疑（行级）解耦——表立为真源 ≠ 每行已核；行级存疑单列待核验。
 **裁定追记（2026-12-01 · Doctor）**: 中际旭创 800G/1.6T 两行的 priority 仍标 P0、与「内部配置假设」口径名不副实，改为 P2 会使其退出龙鱼标的池——Doctor 裁「先不改」，维持 P0。
+**改裁（2026-12-01 · Doctor）**: Doctor 改裁「改 P2，置信度和优先级不是一个概念」。已改：`data/stocks_fundamentals.json` 两行 priority P0→P2（diff 仅 2 行，备份 `data/_bak/stocks_fundamentals.json.bak_2026-12-01_zjxc-p2`），`build_warehouse.py` 重新投影（实施方实跑 exit=0；ingest_meta 中 benefit_relations status=ok、last_success_at 00:18:37 佐证），宏观库 `benefit_relations` id 2281/2285 priority=P2、仍 48 行、integrity ok（库备份 `Database/宏观-大宗商品/_bak/business_breakdown.db.bak_2026-12-01_zjxc-p2`）。「改 P2 会退出龙鱼标的池」经查不成立：代码里没有任何地方按 priority 剔除已在池的行，`sync_longyu_universe.py` 只在新导入时要求 P0/P1；实际影响基本为零（独立核验实读）：JSON 的 priority 只经 `build_warehouse.py` 投影进 `benefit_relations.priority`，该列没有活的消费方；`cache_checker`/`weekly_database_update.py` 读的是已弃用旧表 `business_breakdown_history`（300308 为 P1，未变）与写死的 `TEST_STOCKS`，与本次改动无关。残留口径：JSON 品种级 `source` 与 `benefit_relations.commodity_source` 仍写「(P0)」，旧表 business_breakdown 两行仍 P0、history 为 P1，未在本次范围。隐患：`sync_longyu_universe.py --expand-universe` 再导入带 P0/P1 的中际旭创行会把 P2 覆盖回去。字段混用另见 NOTE-20261201-001。〔更正：本追记初稿写「经 cache_checker 改为 30 天检查、不自动更新」，未核读取对象即下结论，经独立核验指出后改正。〕
 
 ## [NOTE-20261130-001] build_warehouse ingest_meta 时间戳混用时区（云端 UTC vs 本机 PST · naive ISO）
 **状态**: ⚠️ 已知风险（2026-11-30 实撞 · 未修）
@@ -690,3 +691,12 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 - **来源**：V.V. 握手函 `4AI/Shake hands/to CC/VV致CC-白泽周报-价格源与口径建议-20261114.md` · CC 复算。
 - **独立复核（2026-11-30 · 未参与实施的子代理 · GAI 错题本积压场）**: PASS。限制：托管页（Cloud）未全文回读。
 - **状态**：✅ 已修已验（2026-11-30 未参与实施的审核者子代理独立复验 PASS 代签 · 证据：`data/weekly/shipment_forecast.json` 1.6T ship_yoy=300，复算 2000/500−1=+300%（下界）、3000/300−1=+900%（上界）；另三条带 metric_label；MD L107「+300%」、看板 L1529 以 metric_label 作卡标题；全库「+900%」只剩订正注一处；备份 `data/weekly/_bak/shipment_forecast.json.bak_2026-11-14_vvfix` 在）
+
+## [NOTE-20261201-001] `priority` 一个字段在不同数据里承载「数据可信度」与「更新优先级」两种口径
+**状态**: ⚠️ 已知风险（是否拆字段或统一口径属功能变更，待 Doctor 裁）
+**发现**: 2026-12-01 Doctor 改中际旭创两行 priority 为 P2 时指出「置信度和优先级不是一个概念」，CC 排查、未参与实施的审核者独立核验后订正本条。
+**硬证据（实读）**: ① 可信度用法：`data/stocks_fundamentals.json` 的 `priority`（改后 direct 行 P0 25、P2 3、空 10，另 indirect 10 行为空；全表投影 48 行）只经 `scripts/database/build_warehouse.py` 投影进宏观库 `benefit_relations.priority`，该列无活的消费方；`scripts/data_collection/sync_longyu_universe.py` `_validate` 对新导入行把 priority 当来源可信度（须 P0/P1，「基本面须权威源」）。② 更新优先级用法：`scripts/data_collection/cache_checker.py` 的 `SOURCE_POLICY`（P0 7 天自动、P2 30 天手动）读的是已弃用旧表 `business_breakdown_history.priority`；`batch_fetcher.py` 自身不读表，priority 来自调用方传入的列表（线上是 `scripts/monitoring/weekly_database_update.py` 写死的 `TEST_STOCKS`，自测是它自带的列表），再经 `should_update` 走 cache_checker；均不读上述 JSON。③ `_schema` 写「来源P0年报/问答」，又与 `rev_confidence`（高/中/低）并存。
+**影响面**: 目前两种口径落在两份不同数据上，互不影响；若将来让更新链改读 JSON 或 benefit_relations，订正可信度就会顺带改变更新频率，或为提高更新频率而虚标 P0。另 `sync_longyu --expand-universe` 不能导入 P2，且会用导入行覆盖已订正的 priority。
+**建议修法**: 拆成两个字段——可信度（沿用 P0/P1/P2 来源分级，或并入 `rev_confidence`）与更新优先级（独立字段）；各读取点改读对应字段；`sync_longyu` 导入时不覆盖已订正的可信度。
+**预防门禁**: 新增或复用字段先写清语义与读取方；断言「某字段影响某流程」前先核该流程实际读的是哪份数据。
+**来源**: 2026-12-01 Doctor 指出；CC 排查初稿把 cache_checker 误认为读 JSON、计数沿用改前数，经独立核验（PASS 数据面、FAIL 文案面）后订正。
