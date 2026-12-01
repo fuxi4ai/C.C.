@@ -2,7 +2,7 @@
 title: Brain Vault TODO
 tags: [todo]
 created: 2026-05-14
-updated: 2026-11-30
+updated: 2026-12-01
 status: active
 type: log
 ---
@@ -10,6 +10,7 @@ type: log
 # TODO
 
 ## 待办
+- [ ] **本机 System Data 清理收尾（2026-12-01 挂 · 源 `logs/2026-12-01-SystemData排查与视频中间产物迁fuxi.md`）**：① V.V. 回执视频中间产物交接第六节 1、3、4 项（在用消费者、README/GOTCHAS/PRD 链接改法、以后的剪辑产物落点）与素材库提案的实施计划，到后 CC 回读核对，素材库按提案第七节做独立验收；② DVA 镜像：回读 12-01 09:30 `dva-mac-2` 班结果（6 代远端 SHA、`LOCAL_REMOVED` 收据、本机剩 7 代，写在 `to CC/VV致CC-DVA旧代归档与transfers保留回执-26-12-01.md`）；33 个 ZIP（2,111,136,682 字节）待 fuxi 逐包核对后由 V.V. 按精确路径请 Doctor 另批本机移除；③ 11-30 两个 TM 本地快照过期后跑 `tmutil listlocalsnapshots /; df -h /System/Volumes/Data`，确认可用空间增加约 90GB，再看系统设置 System Data；④ 退出 Claude 后 `pgrep -fl uvx` 为空再 `uv cache prune`（不急）。
 - [ ] **云端班次 · 换机后收尾（2026-11-30 挂 · 11-30 晚更新 · 源 `logs/2026-11-30-换机后云端班次重绑与启用.md`、`logs/2026-11-30-换机后班次文件夹修复与补跑.md` · 司南 ERR-20261130-001/002）**：① ✅ 新机重绑已生效（28 班无挂起、folders 全 PRESENT，12-01 02:03Z 实读）；② 补跑链收尾核对：烛照日报、Longyu dualscorer/thesis、Us close backfill、Baize weekly、资产看板、巡检班的产出（Projects/Database 读权限未获批，部分只能凭平台记录）；Fed 观星 11-28～11-30 按日产物不可回补；③ ERR-20261130-001 巡检判据改法待 Doctor 裁；④ 真相层（原始会话）抽取自 2026-11-27 起未跑：查新机 launchd `com.brain.transcript-ingest`；⑤ fuxi SSH 未核（仅 DVA 线）；⑥ ERR-20261128-001 放回 md5 闸三班 prompt 改动草稿待 Doctor 批。
 - [ ] **基建 · 新机本机定时班首次自动点火核对（2026-11-30 挂 · 源 `logs/2026-11-30-新机复原核对与复原脚本修复.md`）**：12-01 早上查 ① `Projects/Financial/烛照九阴/ops/.last_run_status` 有无 12-01 的 OK 行、时间在 02:30 之后且不是手动跑的（11-27 那次自动跑记的是 02:54，睡眠醒后补跑也会晚；11-30 那行是 Doctor 05:44 手动跑的，不算）；② `~/Library/Logs/brain-transcript-ingest/` 与 `nn-transcript-ingest/` 是否出现 `stdout.log`（目录 11-30 18:12 才补建；与上条 ④ 同一件事）。两项都过即新机复原闭环；没跑则查班是否加载（沙箱看不到 `launchctl`，命令交 Doctor 终端）。
 - [ ] **风险日报 · 独立发布班首测回读，三页都过再改构建班（2026-11-26 挂 · 源 `logs/2026-11-26-风险日报发布链改班与独立发布班.md` · 坑库 NOTE-20261125-003）**：① 11-26 PT 09:30／09:40／09:50 三个发布班（`trig_01EhXf7zpFf9JfDGHu2cs1jZ`／`trig_01ES4aeCNKsTXEEXwWCzWhDe`／`trig_01VS7ULJ721dFDmx13wCGcKp`）首班后回读三处：简报各一行、待推队列有无 `risk-daily-publish-*` 行、三个目录 `published.json` 与 `manifest.json` 的 sha。② 三页都「已发布」或「未变·跳过」→ 按 `references/scheduled-live-mirror/staging/risk-daily-publish_建班指令卡_2026-11-25.md` 第 5 步改构建班提示词，回读应为 `98fc031b10d0c4c7`；有失败 → 构建班不动，回报 Code 侧，新班停不停由 Doctor 定。③ 11-25 夜 AI 班试跑（session `cse_0149oKHrdg1LjHV7QqETENLG`）在盘上没留结果；首班后仍无痕迹就当静默失败查转录。
