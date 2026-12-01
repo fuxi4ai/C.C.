@@ -3,7 +3,7 @@ title: GOTCHAS 与经验沉淀规则
 abstract: "写入时的三条规则：GOTCHAS 自动登记（触发、写入位置、格式）、经验沉淀半自动与难复得三问、级联复查。踩坑、趟出路、改已沉淀事实时读；登记权限以全局规则「GOTCHAS 自动登记合同」为准"
 tags: [gotchas, 经验库, 级联, 规则]
 created: 2026-11-19
-updated: 2026-11-24
+updated: 2026-11-30
 status: active
 type: permanent
 related: [CLAUDE, 全局偏好-Settings镜像, 经验库, 通用教训]
@@ -24,6 +24,8 @@ related: [CLAUDE, 全局偏好-Settings镜像, 经验库, 通用教训]
 **判断阈值**：排查超过一轮的问题都值得记录；拼写错误等明显笔误不记。
 
 **边界**：登记权限与状态规则（只能标 🔄/⚠️、不得自标 ✅、不授权修复/验收/提交/发布、同根复发优先追记）以全局规则正文「GOTCHAS 自动登记合同」为准。
+
+**登记后同步索引（2026-11-30 Doctor 批「丙：读写两侧都加」· 司南 ERR-20261130-003）**：新增条目、追记或改状态之后，同一轮跑 `python3 -B ~/Documents/Claude/brain/.tools/check_experience_index.py --fix`（过期才重建，新鲜就不动），再 `grep` 该编号确认索引里出现、状态正确；重建过的 `permanent/经验索引.md` 与 `permanent/_exchange_index.md` 随本场一起提交。经验库、通用教训改动同样适用。**禁止手改这两个索引文件**：它们是生成器产物，要改某条的状态就改 canonical 再重跑。沙箱里 brain 根不在 `~/Documents` 时，按生成器的约定加 `DOCS_DIR=<挂载的 Documents>`。读侧由 /resume Step 1.5 兜底再查一次。
 
 **写入位置**：
 - 有所属项目 → 先定位该项目**现有的 canonical GOTCHAS.md**（常见于 `brain/{项目名}/GOTCHAS.md` 或项目工作目录内），禁止按固定路径猜写（反例：剑酒青丘的 GOTCHAS 在 brain 内、不在 `~/Documents/Claude/Projects/`）

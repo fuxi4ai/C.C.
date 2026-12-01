@@ -236,6 +236,19 @@ Step 4 对这些项目**一直是无声空转、无人察觉**,`dashboard-snapsh
 - **会话清理之前先补跑**：任何本地会话清理、冷归档到 fuxi 的动作之前，先手动跑一次抽取，确认退出码 0 再清理。
 - 说明与检索方法见 `brain/chats/README.md` 的 transcripts 节；PRD 见 `logs/checkpoints/2026-11-19_真相层_PRD.md`。
 
+### Step 4.7 · 经验索引同步（v3.13 · 2026-11-30 Doctor 批「丙：读写两侧都加」· 司南 ERR-20261130-003）
+
+本场改过任何 GOTCHAS、`permanent/通用教训.md` 或 `permanent/经验库.md`（新登记、追记、改状态都算），或者拿不准，就跑：
+
+```bash
+python3 -B ~/Documents/Claude/brain/.tools/check_experience_index.py --fix
+```
+
+- 退出码 0、输出「新鲜」：不用动。退出码 0、输出「已正式重建」：Step 5 的 add 清单要带上 `permanent/经验索引.md` 和 `permanent/_exchange_index.md`。
+- 退出码 1（重建后仍不一致，多半是别的会话正在改来源）：回报里列出它打印的差异，不重复跑。退出码 2：按失败格式报告。
+- 闸的做法是把生成器预跑结果和正式索引逐行对拍，不看文件修改时间（换机复原会改写修改时间，G-X303）。
+- **禁止手改索引文件**；沙箱里 brain 根不在 `~/Documents` 时加 `DOCS_DIR=<挂载的 Documents>`。
+
 ---
 
 ### Step 5.0 · ★ 仓库状态前置探测(v2.8 新增 · 硬闸 · 早于一切 git 命令)
@@ -454,3 +467,4 @@ git push
 - **v3.10**（2026-11-13 · Doctor 批「一场全做」工具链五项之 ① · TODO「两处 skill 的 git 探针文本该改」② ＋ G-X83）：Step 5 第 2 步 ignore 判据由「一律读 `.gitignore` 手判」改为——Doctor 终端 / Mac 原生环境用 `git check-ignore -v <路径>` 定论；沙箱内仍禁 git，改用 `.tools/repo_state.py` 简化判定并明标「简化判定、定论交 Doctor 终端 check-ignore」。同批（复核补订）：恢复「被 ignore 命中且从未跟踪 ⇒ 按仓规 local-only」语义；L299 读 `.gitignore` 降为「只作线索、不作定论」；「边界」节 v3.5 条判据同步为新口径。其余正文与 description 未改。
 - **v3.11**（2026-11-16 · /consolidate 冲突核查 K13 · Doctor 裁「规则改为按编号平铺」）：description 里「写经验库或通用教训时必须定位到对应 `##` 节插入、禁 append 文件尾」把两份文件混写，与正文 Step 3.5「通用教训新条追加到文件末尾的 G-X 区」相反——改为「经验库须定位到对应 `##` 节插入、禁 append 文件尾，`通用教训.md` 按编号追加末尾 G-X 区」（description 1016→1008 字符，仍 ≤1024）。Step 4 缺系统概览对表加 2026-11-16 实核一行（历史行不改）。正文其余未改。
 - **v3.12**（2026-11-19 · Doctor 批）：新增 **Step 4.6 真相层（原始会话）新鲜度检查**——读 `chats/transcripts/_state.json` 的 `last_run`，超过 48 小时即在回报里告警并给补跑命令；抽取本身由本机 launchd 每日任务 `com.brain.transcript-ingest` 负责（同日初稿曾写成每次 /save 后台跑抽取，Doctor 嫌单次耗时，改挂每日任务）。起因：Claude Code 原始记录只保留 30 天。日志行为不变。
+- **v3.13**（2026-11-30 · Doctor 批「丙：读写两侧都加」）：新增 **Step 4.7 经验索引同步**——本场改过 GOTCHAS／通用教训／经验库就跑 `.tools/check_experience_index.py --fix`，过期才重建，重建过的两个索引进 Step 5 的 add 清单；禁止手改索引。起因：司南 ERR-20261130-003（11-27 后没重建、又有会话手改索引行，/resume 召回漏掉 6 条）。正文其余未改。

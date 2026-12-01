@@ -61,3 +61,5 @@
 {"ts": "2026-11-20T00:31:40-08:00", "skill": "brain-dream", "version": "2026-11-20-6fac1be2", "sha256": "6fac1be2a740464be74e6a65933d093342bf07ef262325df44793c83d2579c8f", "note": "release"}
 {"ts": "2026-11-20T00:49:18-08:00", "skill": "brain-dream", "version": "2026-11-20-80c394a3", "sha256": "80c394a36dc8e8cef5c567d15558394660190c8dcbfa9a9a76d3d789148b4370", "note": "release"}
 {"ts": "2026-11-23T20:58:51-08:00", "skill": "brain-dream", "version": "2026-11-23-bd958626", "sha256": "bd958626bf99b819863a93b66c171b50481e4a3b5723ce605f22dc246979d1ee", "note": "release"}
+{"ts": "2026-11-30T19:41:39-08:00", "skill": "brain-resume", "version": "2026-11-30-0bb42923", "sha256": "0bb429238550c85aee75e393aa522776d90c7707aa4f8cb7b12edb94791a28b8", "note": "release"}
+{"ts": "2026-11-30T19:41:39-08:00", "skill": "brain-save", "version": "2026-11-30-16491df4", "sha256": "16491df48f768765f205e66f388baf8179609c85a552f05446420f6af98bacb8", "note": "release"}
