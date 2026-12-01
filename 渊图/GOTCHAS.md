@@ -1442,3 +1442,14 @@ wiki 弃用 `outputs/cc_fix_firstrare_wiki_deprecate_20260926.py` ·
 **修复/建议修法**: 时间线以 mtime 或文件内 `metadata.updated_at` 为准；可选：备份名改用带时区的时戳。
 **预防门禁**: 按备份回放前先按 mtime 排序，并核相邻两份节点数是否单调或有已知手术解释。
 **来源**: 2026-11-23 Code 标签会话（问答板 31A 落地时历史回放）。
+
+## [NOTE-20261201-001] 可信度 P→C 迁移后的遗留：正文仍写 P 级、迁移前的 batch 会被拦；P4 无定义（已并入 C3）
+**状态**: ⚠️ 已知风险（迁移本身见 PRD `logs/checkpoints/2026-12-01_渊图可信度P转C迁移_PRD.md`，待独立验收）
+**优先级**: 🟡 中
+**触发场景**: 2026-12-01 Doctor 裁定渊图可信度 P0–P3 一次性改 C0–C3（只换字母）。CC 用手术候选件 + `kg_promote` 迁移 canonical 25,905 处、价格层 1,319 行，代码与文档同步。
+**硬证据/最小复现**: ① 迁移后 canonical 结构化字段 P 级残留 0，但 description/note/reference/verdict 等自由文本、wiki 描述引文、追踪研究正文里仍有大量「P1 已核」「P2 未核」（wiki 104 个文件含 P 字样，均为描述文字）；② `kg_promote` 与 `kg_merge_safe` 新增可信度字母闸，带 P 级的候选件/patch 被拦（`tests/test_cred_level_c.py` N1/N2）；③ 盘点时发现 9 条 `confidence_level: "P4"`（投知君君、Boss老白转录，`confidence: low`），规则从未定义 P4，先按「只统一字母」映射为 C4，同日 Doctor 裁定并入 C3，已二次 promote（`surgery_20261201_cred_c4_to_c3.py`）。另有 6 处带注释的级别值（「P2（转述）」等 5 处、边顶层「P0+分析」1 处），Doctor 裁保持原样只换字母。
+**根因**: 质检第 11 项规定存量 description 只许追加，正文不能批量改字母；batch 产物是全量图，迁移前基于旧 canonical 跑出的 batch 带着 P 级；P4 是早期转录批 LLM 自造档。
+**影响面**: ① 读正文的人或程序会同时见到 P 与 C（同数字同义）；按正文 P 字样检索的程序（如龙鱼五力 `check_ds_evidence` 的 P3 检测）须两种都认——已改；② 2026-12-01 之前跑出、尚未 promote 的 batch 全量图或手术件会被拦停；③ 并入 C3 后，烛照 `_best_source` 有 4 个节点从无档变 P3，龙鱼「P3当事实」低置信锚多出这 9 个节点/边——Doctor 接受的行为变化；带注释的 6 处在精确匹配的消费方里迁移前后都不被识别。
+**修复/建议修法**: ① 不改正文；规则文档已注明按同数字读；② 被拦时用 `rules/cred_level.migrate` 折算候选件后重跑，或基于新 canonical 重跑 batch；③ C4 已并入 C3，写入口把 P4/C4 折算为 C3，门禁遇 C4 拦停。
+**预防门禁**: 可信度字母闸（`rules/cred_level.py` · kg_promote/kg_merge_safe 硬拦）；`tests/test_cred_level_c.py` 守 canonical 与价格层零残留。
+**来源**: 2026-12-01 Code 标签会话（渊图可信度 P→C 专场）。
