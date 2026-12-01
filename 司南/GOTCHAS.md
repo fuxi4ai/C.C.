@@ -165,7 +165,7 @@ project: 司南
 **状态**: ✅ 已修复（2026-11-30 Doctor 验收通过格式缺口修复 · 独立复核 PASS_WITH_LIMITS · 提交 `ad7ebe01`；本条主体与格式缺口均已闭）
 
 ## [ERR-20261201-001] 新建发布班首次手动试跑零产出：平台记 SUCCEEDED，盘上无产物、无待推登记、托管页未前进，会话在第 2 步拆分器之前即停
-**状态**: 🔄 待修复（2026-12-01 根因已核：设备侧未给本班授权文件夹，见文末追记；修法需 Doctor 在桌面 app 操作，12-06 首次自然运行前做）
+**状态**: 🔄 已修待验（2026-12-01 根因已核：设备侧未给本班授权文件夹；Doctor 约 16:56Z 在桌面 app 补挂 4 班，17:31–17:50Z 四班运行实读均已挂上，见文末「修复回读」追记；待未参与实施方代签）
 **优先级**: 🟡 中
 **触发场景**: 2026-12-01 交互会话按建班指令卡第 5 步试跑龙鱼个股库发布班 `longyu-stock-library-publish`（`trig_01CMXxL5488hU9xpjLGmrhnc`）。08:09Z 调 `fire_trigger`，调用在设备运行批准处阻塞到 08:47Z 才返回「run approved」；会话 08:47:22Z 开跑。
 **硬证据/最小复现**: ① `list_triggers` 实读 last_run：fired 08:47:22Z、finished 08:47:25Z、`ROUTINE_RUN_STATUS_SUCCEEDED`；② 至 09:22Z（35 分钟）`brain/.tmp/artifact-publish/longyu-stock-library/` 下 manifest.json、published.json 未重写（published ts 仍 06:43:25Z）、`pending-artifact-push.jsonl` 无 `task=longyu-stock-library-publish` 行、`get_artifact` 版本仍 `1796107405-fb33`；③ 对照：交互会话 09:22Z 以整挂 Documents 同构路径手跑拆分器 `split ok · artifact 173829 chars sha d2b0f1ea · source sha a0e50762`、exit 0，assets 与 hosted_assets 一致——拆分器与新数据无碍。拆分器失败按提示词会登记待推，而待推无行，推断会话停在第 1 步或某个需人工批准的工具上（推断，未核）。独立复核（未参与实施的 subagent）PASS_WITH_LIMITS。
@@ -183,3 +183,10 @@ project: 司南
 - **修法（待 Doctor）**：在 Mac 的桌面 app 里，给 `longyu-stock-library-publish` 和 `risk-daily-publish-{ai,main,eal}` 四个班逐一用「Add folder」挂上 `Documents`，再手动跑一次，回读日志里 `connectedFolders` 不为空才算修好。风险日报三班每天触发，11-30 的实际触发时刻是 17:39Z–17:50Z（PT 09:39–09:50），不修就继续空跑。
 - **预防门禁补一条**：新建或重绑的班，验收除了看产出三处，还要用 `get_run_log` 读首跑日志，确认第一次调 `device_bash` 没有报错；平台层 `folders_state=PRESENT` 不算挂载成功的证据。
 - **验收（2026-12-01 · Doctor）**：本追记与 ERR-20261130-002 的 dream 追记，经 Doctor 验收通过（事实部分）。未参与实施的 subagent 两次都加载不了 `RemoteTrigger`，无法独立重放，所以由 Doctor 直接验收；实施者的自验已在同场完成。本条状态仍是 🔄 待修复：修法要 Doctor 在桌面 app 里补挂文件夹，修好后用 `get_run_log` 回读确认才能闭环。
+
+**修复回读（2026-12-01 · Code 标签 · 实读运行日志）**：Doctor 在 Mac 桌面 app 给 4 个发布班逐一「Add folder」挂 Documents，并给 `brain-dream-daily` 开「Require this computer」（16:56Z 平台 `bound_device` 已写入）。之后 4 次运行用 `RemoteTrigger get_run_log` 实读：
+- 判据是 `device_bash` 能否读到 Mac 文件，不是开头那句系统提示：4 次会话的首个 `device_bash` 都成功读到 `$HOME/mnt/Documents` 下的快照或原件，不再报「No folders are connected」。会话开头那句「The user connected the following folder … "/Users/lunarabbit/Documents"」不能当挂载成功的标志：这 4 次都有；失败的试跑 `cse_0149oKHrSLtGXJKtLwWTxBXa` 也有（`connectedFolders` 照样为空）；失败的 ai 班 11-30 `cse_0149oKHoT9Qg8SX32fJA1Yj4` 却没有（实读；其余 4 次失败运行的开头本场未重读）。
+- `risk-daily-publish-ai` `cse_0149oKHpqX6QpuGCNC9Gzyns`（17:31Z 自然运行）、`-eal` `cse_0149oKHr6M75HMkNWCPiPyxc`（17:40Z）、`-main` `cse_0149oKHqYBpx3nevfxQ3XXQ6`（17:50Z）：拆分器 `split ok` EXIT=0；manifest 与 published.json 的 sha 相等（ai `ad02fa85…`、eal `cc4695ea…`、main `bcdcb5a6…`），published ts 都是 17:15:49Z，按「内容未变」正常跳过发布。17:15:49Z 那次写入出自谁（推断为构建班 `refresh-risk-daily` 自带发布）未核。
+- `longyu-stock-library-publish` `cse_0149oKHsvDTPgAWeoQThvSXX`（Doctor 批准后 CC 17:47Z 手动触发，这次调用即时返回、未卡设备批准）：拆分器 `split ok` · sha `d2b0f1ea` · records 131；首次 publish 因未看过线上版被拒，会话对比后原样重发成功 → 托管页 Version 3 `1796147331-68d7`（CC 用 `get_artifact` 回读一致），`published.json` sha＝manifest `d2b0f1ea…`，ts 17:48:57Z（CC 本机 cat 回读一致）。
+- 结论（实读）：「Add folder」修好了设备侧授权，原推断成立。线上 `assets/c96e0501cf746a45.jpg` 仍在（独立复核者 `list_files` 实读，sha 与 hosted_assets.json 一致）；未核：线上 index.html sha `75249d68…`（254130 字节）与本地 artifact.html `d2b0f1ea…`（253584 字节）不同，推断为服务端发布时改写外层包装或 title，未核，故「published sha＝manifest」只证明本地链自洽；dream 班要到 12-02 12:30Z 自然运行才能确认。
+- **复核（2026-12-01 · 未参与实施的 subagent，两轮）**：第一轮 FAIL（指出「失败运行均无此提示」与前条追记矛盾、时间范围写成 17:48Z），实施者重读试跑与 11-30 ai 班日志后订正；第二轮 PASS_WITH_LIMITS：盘上 sha／ts、待推队列、托管页版本与背景图逐项实读一致。限制：subagent 加载不了 `RemoteTrigger`，运行日志部分（各会话首个 `device_bash` 成功、`split ok`）无法独立重放，待 Doctor 验收后才能改 ✅。
