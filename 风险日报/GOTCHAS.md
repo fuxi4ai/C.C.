@@ -2,7 +2,7 @@
 title: 风险日报 · GOTCHAS（已知坑）
 tags: [风险日报, gotchas]
 created: 2026-07-27
-updated: 2026-11-27
+updated: 2026-11-30
 status: active
 type: resource
 project: 风险日报
@@ -1569,3 +1569,16 @@ CANDIDATES = [
 **修法**: 详情面板点击处理里 `vm_`／`va_` 改走与卡片同一个 `viewDetail`，顶部带「← 返回综合」；其余编号照旧交 `legacyDetail`。项目仓 `932edf5`。
 **预防门禁**: `test_card_layout.CompMoleculeClick`——分子行仍是 `vm_`、点击分支在、`MID` 映射到的六个编号在 `VM` 里都有卡；换回改前构建器时该用例失败。
 **来源**: CC（Code 标签）2026-11-27。
+
+## [ERR-20261130-001] 页面现算读数的解释项没带 `live` 标记，被当成未上线卡淡化（透明度 .78）：公司债信用（11-26）、美国科创估值（11-30）两次
+**状态**: ✅ 已修复（2026-11-30 未参与实施的审核者 subagent 独立核对：代码、提交 a092f78、测试、线上 sha 均属实——生产 build_risk_daily.py 第 2051 行 usval 带 `live:1`、2074/2075 行 live 判定与 trig 取值、1854 行 `.scard[data-trig="off"]:not(.dim){opacity:.78}` 实读一致，工作区与 HEAD 无差异；`git show a092f78` 实读含 usval 加 `live:1` 的 diff；`python3 -B -m unittest test_card_layout` 实跑 27 项 OK，含 test_live_explainers_are_not_faded；Risk Daily (Cloud) `list_files` 实读版本 `1796110188-a4b4`、index.html 274112 字节、sha256 `7cf9c61d…6f45`，与本地 hosted-full.html 一致且含 usval `live:1`；11-26 credit 修法经提交 76085f2 与迭代记录核实只给了 credit，macro/tip 无 val 走 off 与代码一致）
+**优先级**: 🟢 低
+**触发场景**: 2026-11-30 Doctor 问「美国科创估值，是不是和 TACO 的字体透明度/黑度不一样」。
+**硬证据/最小复现**: 内置浏览器对预览页取计算样式：改前 `va_usval` 为 `data-trig="off"`、opacity 0.78，`va_taco` 为 `none`、1；补 `live:1` 后 usval 变为 `none`、1。代码：`vcard` 里 `live=(v.rd&&val!=null)||(mr&&mr.lo!=null)||(v.live&&val!=null)`，`trig=(b&&b.trig)||(live?'none':'off')`，CSS `[data-trig="off"]:not(.dim){opacity:.78}`。
+**根因**: 「有没有当日读数」只认后端读数（`back`）、分数口径（`rd`）、`live` 标记三者之一。读数在页面里现算、又不计分的解释项（`val` 来自 `D.credit_oas`、`VV.us` 等）三样都没有，即使有读数也会走 off 分支。2026-11-26 公司债信用卡加 `live:1` 时只修了那一张，没扫同类卡。
+**影响面**: 首屏解释项栏。现存同类：国内宏观读数（无单一读数，淡化符合设计）、国产替代提示卡（只有状态、没有数值，仍为 off，是否淡化未裁）。
+**修复/建议修法**: 已改：usval 加 `live:1`，读数为 null 时仍按无读数淡化。以后新增解释项卡，凡 `val` 在页面现算的都要带 `live:1`。
+**预防门禁**: `test_card_layout.test_live_explainers_are_not_faded`——钉住 usval 带 `live:1`，且只有 credit、usval 两张靠这个标记（新增同类卡时这条断言会失败，逼着回来核对）。
+**来源**: CC（Code 标签）2026-11-30；风险日报迭代记录 2026-11-30 23:5x PT 条。
+
+**状态**：✅ 已修复（独立核对 2026-11-30）
