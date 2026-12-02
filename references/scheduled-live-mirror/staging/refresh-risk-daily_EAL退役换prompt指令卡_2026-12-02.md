@@ -2,7 +2,7 @@
 title: 构建班 refresh-risk-daily · EAL 星空退役换 prompt 指令卡（2026-12-02）
 tags: [风险日报, 定时任务, 托管页]
 created: 2026-12-02
-status: active
+status: done
 type: reference
 ---
 
@@ -32,3 +32,7 @@ type: reference
 ## 回退
 
 把备份全文用 `update_trigger` 写回，回读应为 `3020911b8eca0bb4`。
+
+## 执行记录
+
+2026-12-02 Cowork 按本卡三步执行：换前线上 `3020911b8eca0bb4`，换后回读 `a2f04d3aa237d57e`，prompt 由 Mac 重签；排期、启用、绑定设备未动。Code 侧 RemoteTrigger get 独立回读一致。
