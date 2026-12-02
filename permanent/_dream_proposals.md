@@ -47,7 +47,7 @@ type: reference
 - 理由：维护注记 L101 写明本次改版「git 部分与提交整合句不动」、L103 挂「⏳ 待下场 Cowork 新会话起手逐行比对验证」；本轮即该次比对，结果第 26 行不一致。注入层属 dream 禁改范围，只提不改。
 - 证据：本次运行 2026-11-24 12:31Z 注入的偏好块（本轮实读）对 `permanent/全局偏好-Settings镜像.md:26`（本轮实读）；`permanent/全局偏好-Settings镜像-维护注记.md:101,103`；日志 `logs/2026-11-23-Settings镜像硬约束收窄与命令块单行.md:21,37`。
 - 建议落点：Claude Settings 偏好块「硬约束」条，或 `permanent/全局偏好-Settings镜像.md:26` + 维护注记。
-- 状态：已批（Doctor 2026-12-02 · 选「重贴 Settings 补回」）——镜像第 26 行不动，维护注记已记；待 Doctor 重贴 Settings，下场 Cowork 会话逐行比对
+- 状态：已批（Doctor 2026-12-02 · 选「重贴 Settings 补回」）——镜像第 26 行不动，维护注记已记；Doctor 2026-12-02 报已重贴，待下场 Cowork 会话逐行比对
 
 ### [DRM-20261128-0248-01] 「提交命令不带联合作者行」只在 permanent，注入层没有，立规后仍有提交命令带上署名
 - 类型：注入层
@@ -55,7 +55,7 @@ type: reference
 - 理由：运行环境每场都会注入「提交说明末尾加 Co-Authored-By」的署名提示，与 Doctor 规矩直接冲突；规矩现只在需主动读取的 permanent 笔记里，注入层四件与 Settings 镜像 grep「联合作者 / Co-Authored」均无命中（本轮实读）。立规 22 分钟后另一会话给出的提交命令仍带该行，说明只靠 permanent 拦不住。
 - 证据：会话 693b747e 2026-11-26 12:55:06 Doctor「这是"联合作者声明"？」、12:55:56 Doctor「以后提交命令不带联合作者那行」；会话 48040bb7 2026-11-26 13:17:41 Doctor 终端执行的提交命令仍含 `-m "Co-Authored-By: Claude Opus 5.5 …"`（bash-input 原文）；本轮 grep `CLAUDE.md`、`portable/claude-code/CLAUDE.md`、`permanent/全局偏好-Settings镜像*.md` 无命中。
 - 建议落点：Claude Settings 偏好块「硬约束」条 + `permanent/全局偏好-Settings镜像.md`（同步维护注记）；备选 `brain/CLAUDE.md`。
-- 状态：已批（Doctor 2026-12-02 · 选「Settings＋镜像」）——镜像「硬约束」条末尾已补一句，维护注记已记；Cowork 侧待 Doctor 重贴 Settings
+- 状态：已批（Doctor 2026-12-02 · 选「Settings＋镜像」）——镜像「硬约束」条末尾已补一句，维护注记已记；Doctor 2026-12-02 报已重贴，待下场 Cowork 会话比对
 
 ### [DRM-20261202-1231-01] 真相层 tool_result 截断在 2000 字节，长工具输出（RemoteTrigger 运行日志等）的后段核不到
 - 类型：新记忆
