@@ -44,12 +44,12 @@ pip install tushare --break-system-packages -q   # 沙箱每会话全新
 【Stage 1 · 补价 + 定位受益公司】
 1) 读 PROJ/data/commodity_prices_live.json，看本地 cron 已写入哪些新鲜价（含 [1]期货 [2]SMM 钨/稀土）。读 data/weekly/local_prep_health.json 看各步是否跑成。
    注：SMM h5(钨/稀土)应已由 Stage 0.5 步骤[2]（或过渡期 Mac cron）merge 进 live store；若 [2] 自检失败且 health 显示 cron 侧也失败，则把钨/稀土并入下条 web 补价。
-2) 对 cron(期货[1]/SMM[2]) 仍未覆盖、仍缺价的商品，按检索顺序(渊图无现货数→交易所/官方 SGE/广期所/包头所=C0，行业数据商 SMM/Mysteel/生意社/百川/卓创(特气)/中钨在线(钨)=C1，国内券商/财经媒体/一般web=C2，自媒体转录=C3；可信度 2026-12-01 起与渊图统一为 C0–C3，定义见 Database/行业研究/rules/confidence_levels.md「跨项目统一口径」)用 WebSearch 找当前现货价+同比+环比；只填查得到、可引用的，写 CSV 到 PROJ/data/weekly/web_fill_本周.csv，再运行：
+2) 对 cron(期货[1]/SMM[2]) 仍未覆盖、仍缺价的商品，按检索顺序(渊图无现货数→交易所/官方 SGE/广期所/包头稀土产品交易所=C0（来源栏写交易所全称或 SGE，不写「包头所」「上金所」这类简称，脚本认不到），行业数据商 SMM/Mysteel/生意社/百川/卓创(特气)/中钨在线(钨)=C1，国内券商/财经媒体/一般web=C2，自媒体转录=C3；可信度 2026-12-01 起与渊图统一为 C0–C3，定义见 Database/行业研究/rules/confidence_levels.md「跨项目统一口径」)用 WebSearch 找当前现货价+同比+环比；只填查得到、可引用的，写 CSV 到 PROJ/data/weekly/web_fill_本周.csv，再运行：
    cd PROJ && python3 scripts/data_collection/refresh_commodity_prices.py --from-csv data/weekly/web_fill_本周.csv
    **CSV 列（含新增三列）**：name,change_yoy,change_mom,price,unit,persistence_type,dimensions_passed,credibility,source,**confidence,asof,yoy_comparable**。
    - **persistence_type（2026-09-11 修·必填）**：每个写 CSV 的品种都要按 Stage 0 渊图先验给出维度判断（structural/趋势性→「trend」/周期性→「cyclical」等，或直接写「结构性/趋势性/周期性」中文词）——勿留空；留空会被渲染层标「待判(渊图)」。
    - **confidence（必填·0-100）**：你(LLM)对该价/同比可靠性的判断——源权威性×时效×口径一致性×与多源是否吻合。清洁近月权威价→70-90；偏旧或锚算→40-60；口径冲突/勉强→<40。渲染层据此显置信徽（绿≥70/黄45-69/红<45）。
-   - **asof（必填）**：填真实源采集日(如 2026-05-21)，**勿冒充今天**。现货/特气 web 价新鲜度阈值已放宽至 90 天(期货日线 C0 仍 30 天)，故近两月权威价可入；超期或同比无法洁净核验的，**不写 CSV**，改走下条 probe。
+   - **asof（必填）**：填真实源采集日(如 2026-05-21)，**勿冒充今天**。现货/特气 web 价新鲜度阈值已放宽至 90 天；标 C0 且来源写了交易所名的价（期货日线，以及 SGE/广期所/包头稀土产品交易所等交易所现货挂牌价）按 30 天，来源写明月均/月度的仍按 90 天。故近两月权威价可入，交易所来源的 C0 价须在 30 天内；超期或同比无法洁净核验的，**不写 CSV**，改走下条 probe。
    - **yoy_comparable（2026-09-11 修·必填）**：同比的分子/基线**同源同频同单位同品级**才填 `1/yes`；点价vs月均、跨源、跨频一律 `0/no`（Tushare 期货品种脚本自动标 yes，勿手填）。`no` 者仅作『跨口径参考变化』展示，**退出弹性分与动态门槛样本**（ERR-20260719-002 追记·VV 2026-09-11 共识）。
    该脚本 **MERGE 语义**：保留本地 cron 的 Tushare 期货 C0 价，只新增/覆盖你 CSV 里的商品。缺价商品留空——绝不编。
    **指定源两条（2026-08-11 Doctor 定）**：① **氦气固定源＝卓创稀有气体市场周报「管束高纯氦周均价」**（2026-11-13 Doctor 裁切回；~~2026-08-11 起的卓创监测页「全国主流市场均价」口径~~已弃——监测页 AJAX 空载取不到数、且无同比序列，致氦气连月待核验）——WebSearch「卓创 稀有气体 周报 管束高纯氦」取最近一期周报的周均价、周报所载**同口径同比**与周报区间末日（作 asof）；周报自报同比即写 `change_yoy` 并标 `yoy_comparable=yes`（同源同频同品级）；周报未载同比则 `change_yoy` 留空、绝不自算跨口径同比。都拿不到就跳过、绝不编数。source 必带「卓创管束高纯氦周均价」字样；**进口管束、国产管束区间快照、全国均价等其他口径一律不得写入本条**，仅可入 probe 注记。旧口径末值 825 元/m³（asof 2026-08-31）与本口径不可比。② **六氟化钨＝事件驱动品种**：仅当查到 45 天内有新公开报价（TrendForce/财联社/权威机构研报）才更新条目、标清 source 与采集日，否则原样不动——它的鲜价阈值在 weekly_health.py 的 EVENT_DRIVEN 单列 45 天；**绝不要为消 warn 拿旧价改 asof 充新鲜**。
