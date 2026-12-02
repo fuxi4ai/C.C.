@@ -1,6 +1,6 @@
 ---
 name: refresh-risk-daily
-description: 每日刷新「风险日报」artifact（FedWatch 会前槽自动取数 → fetch TACO 外部分项·禁代理 → 星空快照新鲜度探针 → V2.5-ET双波 仓位信号 → 股权溢价指数原子 → 股票供给增发预案补额（尽力而为·缺额即不可计算） → AI Tech Alarm 事件源定向回源更新（四维度 P0/P1·未核保留）→ prepare V17 包→model_entry DeepSeek 判读→build 校验落盘·失败回退标陈旧）→ update_artifact；挂载盘 SQLite 一律走 /tmp 副本回写
+description: 每日刷新「风险日报」artifact（FedWatch 会前槽自动取数 → fetch TACO 外部分项·禁代理 → V2.5-ET双波 仓位信号 → 股权溢价指数原子 → 股票供给增发预案补额（尽力而为·缺额即不可计算） → AI Tech Alarm 事件源定向回源更新（四维度 P0/P1·未核保留）→ prepare V17 包→model_entry DeepSeek 判读→build 校验落盘·失败回退标陈旧）→ update_artifact；挂载盘 SQLite 一律走 /tmp 副本回写
 ---
 
 每日刷新「风险日报」artifact。自包含步骤：
@@ -14,7 +14,7 @@ description: 每日刷新「风险日报」artifact（FedWatch 会前槽自动�
 
 1. （TACO 代理·尽力而为）在沙箱跑 TACO 外部分项取数：`python3 ~/Documents/Claude/Projects/Financial/风险日报/scripts/fetch_taco_components.py --fetch`（拉 FRED 房贷 MORTGAGE30US / 汽油 DGASUSGULF·GASREGW / 通胀 EXPINF1YR·T10YIE + VoteHub 特朗普净支持率 → 落 data/taco_components.db，供下一步 build 算 TACO 原子的 6 分项代理 pain）。**不要加 HTTPS_PROXY / HTTP_PROXY=http://localhost:3128**——2026-07-31 实测该端口无人监听，带上必 Connection refused；api.stlouisfed.org 与 api.votehub.com 在沙箱内直连可达。**取不到/超时/报错就记一行「TACO fetch skipped: 原因」并跳过**，绝不阻塞后续构建、绝不编数；build 会自动用已有数据算 N/6 代理并诚实标注分项数。
 
-1.5. （星空快照新鲜度探针 · 2026-09-16 Doctor 批装 · 2026-09-17 双路径修复+复核门禁 · GOTCHAS ERR-20260916-001）在沙箱跑 `python3 ~/Documents/Claude/Projects/Financial/风险日报/ops/check_starfield_freshness.py`——读 EAL_STARFIELD.html 内嵌快照的 market_as_of，与 XNYS 冻结日历的「最近已收盘交易日」比对，落后 >1 个交易日即告警（检测滞后从周巡检 7 天缩到 1 天）。探针已修双路径（Mac 原生 HOME/Documents 优先 + 沙箱 /sessions/*/mnt/Documents glob 兜底·多残留取最新，同 r7_yen_watch.py 款），正常时沙箱输出即真值。输出 `STARFIELD_FRESH=OK …` 才无事；`STALE` / `MISSING` / `UNPARSEABLE` / `NO_CALENDAR` / `UNKNOWN` 任一 → **先复核再报**：先用 Glob/Read 文件工具实核 Mac 侧路径 `~/Documents/Claude/Projects/Financial/Event-Attribution-Ledger/backtest/EAL_STARFIELD.html`（独立于沙箱挂载通道）——文件实存而探针异常，则系挂载/通道问题，记「探针异常·复核实况 OK」不红字（2026-09-16/17 两次 MISSING 均为此类伪报）；确认真异常（文件实缺/STALE/UNPARSEABLE 等）才在当日简报首行红字「⚠️ EAL 星空快照异常：{探针输出原文}」报 Doctor。**本检查非阻断**（恒 exit 0）——星空快照停更不等同风险数据停更，日报本体继续构建，绝不因探针结果跳过后续步骤。
+1.5. （已退役 · 2026-12-02 Doctor 令 EAL 事件星空标签页退役，星空快照不再进风险日报，原「星空快照新鲜度探针」一步取消；本步不做任何事，直接进下一步。探针脚本 `ops/check_starfield_freshness.py` 留在盘上不再调用。）
 
 1.6. （V2.5-ET双波 仓位信号 · 2026-10-15 Doctor 裁「更新集成入 Risk Daily」· 项目接入补丁正式应用）在沙箱跑：
    export MARKET_DB="$(ls -d /sessions/*/mnt/Documents/Database/Market-Data/market_data.db 2>/dev/null | head -1)"

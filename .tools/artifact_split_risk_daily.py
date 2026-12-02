@@ -2,28 +2,29 @@
 # -*- coding: utf-8 -*-
 """风险日报 发布拆分器（2026-11-12 立 · Doctor 裁「拆成三页」· 配合 artifact_fragment.py 使用）。
 
-原件 risk-daily.html 约 45.6 万字符，并用两个 iframe（srcdoc）内嵌了两份完整 HTML 文档，
-通用片段生成器按「通读上限」与「含 iframe」直接拒绝。本工具只读原件（不改不动），拆成三个托管页：
-  risk-daily                 主页（风险总览 + 股权溢价指数；原 AI / EAL 两个标签页改成链接卡片）
+原件 risk-daily.html 用 iframe（srcdoc）内嵌了一份完整 HTML 文档（AI Tech Alarm），
+通用片段生成器按「通读上限」与「含 iframe」直接拒绝。本工具只读原件（不改不动），拆成两个托管页：
+  risk-daily                 主页（风险总览 + 股权溢价指数；原 AI 标签页改成链接卡片）
   risk-daily-ai-alarm        AI Tech Alarm（原 AI_HTML 常量里的那份文档）
-  risk-daily-eal-starfield   EAL 事件星空（原 EAL_HTML 常量里的那份文档）
+（2026-12-02 Doctor 令 EAL 事件星空标签页退役：构建器不再嵌 EAL_HTML，本工具不再出 risk-daily-eal-starfield，
+ 其托管页与 .tmp 旧目录原样留着、不再更新；原件若又出现 EAL 标签页即 fail-closed。）
 做法：
-  1. 子页面：把大脚本里的 const AI_HTML="…"; / const EAL_HTML="…"; 按 JSON 字符串字面量解码成完整文档，
+  1. 子页面：把大脚本里的 const AI_HTML="…"; 按 JSON 字符串字面量解码成完整文档，
      各自交 artifact_fragment.build() 去壳。交之前在 <head> 开头补一条「外壳中和」样式（见 neutralize）：
      发布工具的外壳给 body 设了白底、黑字、14px 无衬线；子页面若把底色/字色/字体写在 :root 上、靠 body 继承
      （EAL 星空就是），不中和就会变成白底黑字。<meta name="color-scheme"> 会被 build() 连同其它 meta 去掉，
      这里先转成等价的 :root{color-scheme:…}。子页面自己的样式、脚本、链接一律原样。
-  2. 主页：从大脚本里删掉两个常量行、两条 srcdoc 赋值、aiframe 自适应高度那段；两个 iframe 各换成一张链接卡片
+  2. 主页：从大脚本里删掉常量行、srcdoc 赋值、aiframe 自适应高度那段；iframe 换成一张链接卡片
      （沿用页面已有的 .acard 与配色变量，普通 <a target="_blank">）。其余内容与脚本逐字保留，再交 build()。
      标签切换逻辑（showTab）不动：它只切 .pane 的 hidden，与 iframe 无关。
-- 输出：brain/.tmp/artifact-publish/<三个 id>/ 下各有 artifact.html 与 manifest.json。
+- 输出：brain/.tmp/artifact-publish/<两个 id>/ 下各有 artifact.html 与 manifest.json。
 - 确定性：同一输入 → 同一输出。
-- fail-closed（exit 1，三页都不写）：常量/赋值/自适应高度代码/iframe 的数量或形态与预期不符、字符串解码失败、
+- fail-closed（exit 1，两页都不写）：常量/赋值/自适应高度代码/iframe 的数量或形态与预期不符、字符串解码失败、
   删改后主页仍残留对它们的引用、子文档里又套了 iframe、color-scheme 的 meta 写法不认识、build() 拒绝、
-  任一页超过通读上限、链接卡片不是恰好两张、托管页地址与 hosted-pages.json 登记不一致。
-  Google Fonts 的 <link> 不是恰好三条或删后仍有残留（三页都删在线字体，回退本机字体，2026-11-12）。
-  子页死链形态与预期不符（AI 页三条本地入口、EAL 页 /research 链接；云端只加样式中和，2026-11-12）。
-  三页全部在内存里算完、检查完，才开始第一次写盘。
+  任一页超过通读上限、链接卡片不是恰好一张、原件仍带 EAL 标签页或 EAL_HTML、托管页地址与 hosted-pages.json 登记不一致。
+  Google Fonts 的 <link> 不是恰好三条或删后仍有残留（各页都删在线字体，回退本机字体，2026-11-12）。
+  子页死链形态与预期不符（AI 页三条本地入口；云端只加样式中和，2026-11-12）。
+  两页全部在内存里算完、检查完，才开始第一次写盘。
 - 不删任何文件，不改原件，不改 artifact_fragment.py。
 用法：python3 artifact_split_risk_daily.py [--src <原件.html>] [--max-chars 300000]
 """
@@ -34,14 +35,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import artifact_fragment  # noqa: E402
 
 DEFAULT_SRC = "Projects/Financial/风险日报/dashboard/risk-daily.html"  # 相对 <Documents>/Claude；清单里也按相对路径记，不带会话目录
-MAIN_ID, AI_ID, EAL_ID = "risk-daily", "risk-daily-ai-alarm", "risk-daily-eal-starfield"
-# 三个托管页地址（2026-11-12 建，登记在 brain/.tmp/artifact-publish/hosted-pages.json；两处不一致即 fail-closed）
+MAIN_ID, AI_ID = "risk-daily", "risk-daily-ai-alarm"
+PAGES = (MAIN_ID, AI_ID)
+# 托管页地址（2026-11-12 建，登记在 brain/.tmp/artifact-publish/hosted-pages.json；两处不一致即 fail-closed）
 URLS = {MAIN_ID: "https://claude.ai/artifact/HksT4v7iLnd6wwNNcgBQoD",
-        AI_ID: "https://claude.ai/artifact/FVfaj7n3LCNoSFA7QpCCig",
-        EAL_ID: "https://claude.ai/artifact/FCXvHk1SZAbjU3zPAbDuUm"}
+        AI_ID: "https://claude.ai/artifact/FVfaj7n3LCNoSFA7QpCCig"}
 # 子页面：(看板 id, 常量名, iframe 的 id, 卡片上的名字)
-SUBS = ((AI_ID, "AI_HTML", "aiframe", "AI Tech Alarm"),
-        (EAL_ID, "EAL_HTML", "ealframe", "EAL 事件星空"))
+SUBS = ((AI_ID, "AI_HTML", "aiframe", "AI Tech Alarm"),)
 # aiframe 自适应高度那段（同源 srcdoc 直读 scrollHeight）。逐字钉住：原件这段一变就停下来让人看
 FIT = ("(function(){const f=document.getElementById('aiframe');const fit=()=>{try{const d=f.contentDocument;"
        "if(!d||!d.documentElement)return;f.style.height=Math.max(900,d.documentElement.scrollHeight+4)+'px';}catch(e){}};\n"
@@ -97,7 +97,7 @@ def neutralize(doc, what):
 
 # 在线字体：托管页允许加载 Google Fonts，侧栏不允许——侧栏一直回退到本机思源宋体（Doctor 认定的正确观感）。
 # 云端若加载 Google 下发的 Noto Serif SC，笔画更细、小字发虚（2026-11-12 Doctor 目验 + 裁定去掉）。
-# 所以三页片段都删掉 Google Fonts 的 <link>，让云端与侧栏一样回退本机字体。原件不动。
+# 所以各页片段都删掉 Google Fonts 的 <link>，让云端与侧栏一样回退本机字体。原件不动。
 WEBFONT_LINK = re.compile(r'<link\b[^>]*\bhref="https://fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>\n?')
 
 
@@ -114,15 +114,12 @@ def strip_webfont(frag, what):
 
 
 # 死链中和（2026-11-12 Doctor 裁「修」· GOTCHAS ERR-20261112-003）：两个子页里有几条链接假定页面从本地文件系统
-# 或研究台服务打开，托管页上点了打不开。云端片段末尾补一条样式：AI 页三条入口保留文字、不可点；EAL 页
-# 指向 /research 的链接隐藏。只加样式、不删改正文与脚本；原件不动。形态与预期不符即 fail-closed。
+# 或研究台服务打开，托管页上点了打不开。云端片段末尾补一条样式：AI 页三条入口保留文字、不可点。只加样式、不删改正文与脚本；原件不动。形态与预期不符即 fail-closed。
 DEADLINK = {
     AI_ID: ("#lnk-research,#lnk-desk,#lnk-eal-db{pointer-events:none;cursor:default;color:inherit;text-decoration:none}",
             (('getElementById("lnk-research").href="../Event-Attribution-Ledger/', 1), ('getElementById("lnk-desk").href="../Event-Attribution-Ledger/', 1),
              ('getElementById("lnk-eal-db").href="../Event-Attribution-Ledger/', 1), ('id="lnk-research"', 1), ('id="lnk-desk"', 1),
              ('id="lnk-eal-db"', 1))),
-    EAL_ID: ('a[href^="/research"]{display:none!important}',
-             (('href="/research"', 2), ("research_url.startsWith('/research#')", 1))),
 }
 
 
@@ -146,6 +143,10 @@ def split(html, max_chars):
     """完整原件 -> {看板 id: (片段, 附加清单字段)}。任何一步不符即 fail-closed。"""
     if "\r" in html:
         die("原件含回车符（CR），行结构与预期不符")
+    # EAL 事件星空标签页已退役（2026-12-02）：原件里不得再有它的常量、框、面板或按钮
+    for bad in ("EAL_HTML", "ealframe", 'id="pane-eal"', "showTab('eal')"):
+        if bad in html:
+            die("原件仍带已退役的 EAL 标签页痕迹「%s」（构建器未更新？）" % bad)
     main, out = html, {}
     for bid, const, frame, label in SUBS:
         # 1) 常量行：恰好一行 const X="…"; 字面量按 JSON 字符串解码
@@ -178,26 +179,24 @@ def split(html, max_chars):
                            "decoded_doc_sha256": hashlib.sha256(sub.encode("utf-8")).hexdigest()})
     # 4) aiframe 自适应高度代码
     main = cut_once(main, FIT, "aiframe 自适应高度代码")
-    # 5) 主页自检：不残留 iframe、常量、srcdoc 赋值与对两个框的脚本引用；标签页与切换函数都还在
+    # 5) 主页自检：不残留 iframe、常量、srcdoc 赋值与对框的脚本引用；标签页与切换函数都还在
     #    （样式表里 .aiframe / #aiframe 几条规则与注释原样留着，已无元素命中）
-    for bad in ("<iframe", "AI_HTML", "EAL_HTML", ".srcdoc", "contentDocument",
-                "getElementById('aiframe')", "getElementById('ealframe')",
-                'getElementById("aiframe")', 'getElementById("ealframe")'):
+    for bad in ("<iframe", "AI_HTML", ".srcdoc", "contentDocument",
+                "getElementById('aiframe')", 'getElementById("aiframe")'):
         if bad in main:
             die("删改后的主页仍残留「%s」" % bad)
     if CS_ANY.search(main):
         die("主页带 color-scheme 的 meta，build() 会把它去掉（需专用处理）")
     for need, n in (("window.showTab=function(t){document.querySelectorAll('.pane').forEach(", 1), ('<div id="pane-ai" class="pane" hidden>', 1),
-                    ('<div id="pane-eal" class="pane" hidden>', 1), ("onclick=\"showTab('ai')\"", 1),
-                    ("onclick=\"showTab('eal')\"", 1), ("data-split-link=", 2)):
+                    ("onclick=\"showTab('ai')\"", 1), ("data-split-link=", 1)):
         if main.count(need) != n:
             die("主页里「%s」应恰好 %d 处，实际 %d 处" % (need, n, main.count(need)))
     frag = build(main, max_chars, "主页 %s" % MAIN_ID)
     frag = strip_webfont(frag, "主页 %s" % MAIN_ID)
-    for bid in (AI_ID, EAL_ID):
+    for bid in (AI_ID,):
         if frag.count('href="%s" target="_blank" rel="noopener"' % URLS[bid]) != 1:
             die("主页片段里指向 %s 的链接不是恰好一处" % bid)
-    out[MAIN_ID] = (frag, {"links": {AI_ID: URLS[AI_ID], EAL_ID: URLS[EAL_ID]},
+    out[MAIN_ID] = (frag, {"links": {AI_ID: URLS[AI_ID]},
                            "removed_chars": len(html) - len(main)})
     for bid, (f, _) in out.items():
         if len(f) > max_chars:  # build() 已查过；这里再守一道，防 build() 的口径日后改变
@@ -208,7 +207,7 @@ def split(html, max_chars):
 
 
 def check_registry(brain):
-    """hosted-pages.json 若在，三个地址必须与本文件里写的一致（防链接指到别的页）。不在则不查。"""
+    """hosted-pages.json 若在，两个地址必须与本文件里写的一致（防链接指到别的页）。不在则不查。"""
     p = os.path.join(brain, ".tmp", "artifact-publish", "hosted-pages.json")
     if not os.path.isfile(p):
         return
@@ -240,24 +239,23 @@ def main():
     pages = split(html, a.max_chars)
     src_sha = hashlib.sha256(raw).hexdigest()
     mans = {}
-    for bid in (MAIN_ID, AI_ID, EAL_ID):
+    for bid in PAGES:
         frag, extra = pages[bid]
         man = {"id": bid, "source": a.src or "Claude/" + DEFAULT_SRC, "source_sha256": src_sha,
                "artifact_sha256": hashlib.sha256(frag.encode("utf-8")).hexdigest(), "artifact_chars": len(frag),
                "hosted_url": URLS[bid], "split_of": MAIN_ID}
         man.update(extra)
         mans[bid] = json.dumps(man, ensure_ascii=False, indent=1) + "\n"
-    # —— 以下才开始写盘（三页都已算完、查完）——
+    # —— 以下才开始写盘（两页都已算完、查完）——
     base = os.path.join(brain, ".tmp", "artifact-publish")
-    for bid in (MAIN_ID, AI_ID, EAL_ID):
+    for bid in PAGES:
         out = os.path.join(base, bid)
         os.makedirs(out, exist_ok=True)
         open(os.path.join(out, "artifact.html"), "w", encoding="utf-8").write(pages[bid][0])
         open(os.path.join(out, "manifest.json"), "w", encoding="utf-8").write(mans[bid])
     sha = lambda bid: hashlib.sha256(pages[bid][0].encode("utf-8")).hexdigest()[:8]
-    print("split ok · main %d chars sha %s · ai %d chars sha %s · eal %d chars sha %s · source %d chars sha %s" % (
-        len(pages[MAIN_ID][0]), sha(MAIN_ID), len(pages[AI_ID][0]), sha(AI_ID),
-        len(pages[EAL_ID][0]), sha(EAL_ID), len(html), src_sha[:8]))
+    print("split ok · main %d chars sha %s · ai %d chars sha %s · source %d chars sha %s" % (
+        len(pages[MAIN_ID][0]), sha(MAIN_ID), len(pages[AI_ID][0]), sha(AI_ID), len(html), src_sha[:8]))
 
 
 if __name__ == "__main__":
