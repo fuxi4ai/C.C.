@@ -1,17 +1,17 @@
 ---
 name: event-attribution-watch
-description: EAL v3 数据链日更班：行情更新→sealed 快照→manifest-gated exact registry→冻结 XNYS 日历→DAILY_SHADOW→fresh candidate→事后归因 loop→artifact；仅 ID-C 描述性研究，因果、业务与 system closure 保持未签
+description: EAL v3 数据链日更班：行情水位只读核对→sealed 快照→manifest-gated exact registry→冻结 XNYS 日历→DAILY_SHADOW→fresh candidate→事后归因 loop→artifact；仅 ID-C 描述性研究，因果、业务与 system closure 保持未签
 ---
 
 # EAL v3 数据链日更班（L2-a · 2026-08-21 Doctor 裁「保持数据库更新」）
 
-本任务作为 EAL（Event Attribution Ledger）v3 数据链值守班。本班只负责机械消费链：行情写库 → sealed 快照 → manifest-gated exact registry → 冻结 XNYS 日历 → DAILY_SHADOW 重跑 → fresh candidate 落库 → 事后归因循环 → 重渲染 artifact → Gateway 推送 → 简报。EAL research baseline v1 已获研究边界内批准；因果有效性、业务落地、production registry 资格、完整 PRD 与 system closure 均未据此签署，严禁扩张结论。
+本任务作为 EAL（Event Attribution Ledger）v3 数据链值守班。本班只负责机械消费链：行情水位只读核对 → sealed 快照 → manifest-gated exact registry → 冻结 XNYS 日历 → DAILY_SHADOW 重跑 → fresh candidate 落库 → 事后归因循环 → 重渲染 artifact → Gateway 推送 → 简报。EAL research baseline v1 已获研究边界内批准；因果有效性、业务落地、production registry 资格、完整 PRD 与 system closure 均未据此签署，严禁扩张结论。
 
 ## 硬纪律（违者即事故）
 
 - **不编数**：任何取数失败/数据未 final 都诚实输出，绝不编造或回填近似值。
 - **关键边界 fail-closed**：输入身份、schema、SPY 主数据、registry/manifest/selector、生产库与 create-only 边界失败时立即停；可选行情或派生产物失败按下述白名单自修循环处理，不能因非关键格式问题放弃已经可完成的归因任务。**永不自修代码、冻结件或治理输入。**
-- **写库纪律**：主库采集使用目标库同目录 staging → 原子替换主库（`update_attribution_db.py` 已内置）；生产库 `attribution.db` 的 schema **不动**（v3 表不上生产，这是 Doctor 裁的范围）。
+- **写库纪律**：本班不写主库行情（2026-12-02 Doctor 裁：采集器唯一写者＝VV `usdjpy-15`；原「主库采集使用目标库同目录 staging → 原子替换主库（`update_attribution_db.py` 已内置）」随第 1 步改只读停用）；生产库 `attribution.db` 的 schema **不动**（v3 表不上生产，这是 Doctor 裁的范围）。
 - **不跑 git**：本班不 commit 不 push（写库造成的 git M 属日常，由 Doctor 处理）。
 - **日历语义**：交易日历是预注册的——只可从下述 exact-pinned 冻结日历截取前缀，不得生成 session、手写节假日/开收市时间，或在看到价格后「补认」交易日。
 - **回读判据**：Gateway artifact 平台会注入 405B `cowork-artifact-meta` 包装块，全文件 SHA 与 canonical 必然不同；回读必须 payload 级（剥包装块后逐位比对）。
@@ -25,19 +25,28 @@ description: EAL v3 数据链日更班：行情更新→sealed 快照→manifest
 - 封存目录惯例：`~/Documents/Database/宏观研究体系/EAL/eal_v3_sealed_YYYYMMDD/`
 - consumer config 模板：`~/Documents/Claude/Projects/Financial/Event-Attribution-Ledger/backtest/eal_scheduled_consumer_v1/config-template.v1.json`（bytes=`1736`，SHA-256=`045e0792bb3da6ce514611fe5733a7fae2d00bc116487842bc2b87fa4220169f`）
 - XNYS 冻结日历：`~/Documents/Claude/Projects/Financial/Event-Attribution-Ledger/backtest/eal_v3/coding_work/_vv_staging/phase4_inputs/calendar-xnys-frozen-20261231.v2.csv`（bytes=`13764`，SHA-256=`ddb4367c02acc21815680155298c102ec2408a65fe579661f1f58a877f8a8e97`）
-- token：`~/Documents/Database/.env`（`update_attribution_db.py` 自行读取，勿打印 token）
+- token：`~/Documents/Database/.env`（2026-12-02 起本班不跑采集器，不读取 token；仍勿打印）
 
 ## 每班流程（按序，任一步失败即停并简报）
 
-### 1 · 行情写库（含缺口回补）
+### 1 · 行情水位只读核对（2026-12-02 Doctor 裁：采集器唯一写者＝VV `usdjpy-15`，本班不再写主库行情）
 
-```bash
-python3 ~/Documents/Claude/Projects/Financial/Event-Attribution-Ledger/backtest/update_attribution_db.py
-```
+**本班不运行 `update_attribution_db.py`，不联网取行情，不写 `attribution.db`。** 行情由 VV 采集班（Codex `usdjpy-15`，每日 06:30、18:30 PT，本机原生执行）唯一负责写入。来由：两班各跑一遍同一采集器、彼此没有共同的锁（EAL GOTCHAS EAL-D007）。本班排期应在 VV 18:30 班之后（Doctor 同裁「观察班挪后」；排期由 Cowork 侧修改，未改之前本班封存的行情会比当日美股旧一个交易日，须在简报首段写明）。
 
-Yahoo 日线近 10 天自动回补缺口（如 08-19/20）、15m 回看 3 天、Massive/Polygon 补 USDJPY 15m、FRED（DGS2/DGS10）由外部通道另行增补。exit 0 且新鲜度验收通过才算数；若 Yahoo 当日日线未出（盘中 finality 不足），如实记录并继续用可得的已收盘数据，`CALENDAR_INCOMPLETE` 等 exclusion 由引擎诚实输出。读回核验：`prices_daily` 的 MAX(trade_date) 应达到最近已收盘美股交易日。
+只读核对，用 Python 标准库 `sqlite3` 以 `file:<主库>?mode=ro` 连接：
 
-**重试语义（2026-09-18 Doctor 裁修法① · 挂载盘 I/O 失败时）**：直接以 fresh attempt 重跑，**不得先清理上一轮残留**——`update_attribution_db.py` 的 staging 名含 pid/随机串（`.{target}.next-{pid}`、`attribution-inc-<random>.db`，均 `dir=target.parent`），锁为 `fcntl.flock(LOCK_EX|LOCK_NB)` 咨询锁（进程退出即释放），**残留不阻塞重试**（实证：2026-09-14 孤儿四项在盘逾四日，其后的 09-15/09-17/09-18 三班照常跑通）。残留一律**留在原处**并在简报中列出，交 Doctor/CC 场次集中处置；**严禁在班内发起任何删除**。
+1. 记录 `prices_daily` 中 SPY、QQQ、NVDA、SMH、`^SOX`、`^VIX`、`^TNX` 各自的 MAX(trade_date)，以及 `prices_daily`、`prices_intraday` 的行数与 MAX(fetched_at)。
+2. 目标水位＝下文冻结 XNYS 日历中 `close_utc` 不晚于当前 UTC 的最后一个交易日（只读日历前缀，不生成 session）。
+3. SPY 的 MAX(trade_date) 达到目标水位＝行情新鲜，继续。
+4. 未达到＝VV 当晚班尚未写入或未成功：**如实记录「行情水位落后：SPY MAX=…，目标=…，MAX(fetched_at)=…」，不代跑采集器、不重试取数**，继续用库内已收盘数据，`CALENDAR_INCOMPLETE` 等 exclusion 由引擎诚实输出；简报首段标明封存的是哪一日的行情。只按库内读数陈述，不声称 VV 班成功或失败。
+5. SPY 主数据缺失、主库不可读或 `PRAGMA integrity_check` 不为 ok，仍按「关键边界 fail-closed」立即停班。
+
+FRED（DGS2/DGS10）由外部通道另行增补，口径不变。
+
+与本文其他段落的关系：文末「2026-09-07 路径切换」段的「保持既有工作日 17:40」「所有生产采集仍共用锁」是当时的沿革，与本步冲突处以本步为准；硬纪律「不跑 git」一条里的「写库造成的 git M」自本日起不再由本班的行情写入产生；自修白名单的「网络瞬断后重取」不适用于本步（本步不取数）。第 7 步文字里的「每日 18:35 PT」同为沿革，Mac 原生执行体现为每 15 分钟轮询（见 `调度/eal-post-event-native/FORMAT.md`）。
+
+> 沿革保留（2026-12-02 起本班不跑采集器，下段不再适用于第 1 步，原文留档）：
+> **重试语义（2026-09-18 Doctor 裁修法① · 挂载盘 I/O 失败时）**：直接以 fresh attempt 重跑，**不得先清理上一轮残留**——`update_attribution_db.py` 的 staging 名含 pid/随机串（`.{target}.next-{pid}`、`attribution-inc-<random>.db`，均 `dir=target.parent`），锁为 `fcntl.flock(LOCK_EX|LOCK_NB)` 咨询锁（进程退出即释放），**残留不阻塞重试**（实证：2026-09-14 孤儿四项在盘逾四日，其后的 09-15/09-17/09-18 三班照常跑通）。残留一律**留在原处**并在简报中列出，交 Doctor/CC 场次集中处置；**严禁在班内发起任何删除**。
 
 ### 2 · sealed 快照（MIGRATION.md 合同）
 
@@ -189,7 +198,7 @@ python3 -B scripts/render_results.py --result-json "$snapshot_dir/daily-shadow-r
 
 ### 9 · 简报（必做）
 
-给 Doctor 极简简报：行情 MAX(trade_date) / sealed SHA / 有无新编码事件 / 簇状态（final 数、CALENDAR_INCOMPLETE 等 exclusion 数）/ candidate 名与行数 / 事后归因 loop 状态、attempt 数、宏观与地缘重大事件日覆盖、warning 与 root cause / artifact 已推。异常时贴 Doctor 终端可复现命令。
+给 Doctor 极简简报（第 1 步判「行情水位落后」时，首段先写明封存的是哪一日行情）：行情 MAX(trade_date) / sealed SHA / 有无新编码事件 / 簇状态（final 数、CALENDAR_INCOMPLETE 等 exclusion 数）/ candidate 名与行数 / 事后归因 loop 状态、attempt 数、宏观与地缘重大事件日覆盖、warning 与 root cause / artifact 已推。异常时贴 Doctor 终端可复现命令。
 
 ## 已知坑
 
