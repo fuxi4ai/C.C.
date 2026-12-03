@@ -936,7 +936,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **追记 2026-11-07**: 残留 ①② 已按 Doctor 裁 15A 实施，待独立复验——① 班正文镜像 `brain/references/scheduled-live-mirror/live/zhuzhao-market-fetch-daily-report/SKILL.md` 于 5.6 摘录之后、步骤 6 之前加 **5.7**（问答板写作 5.5，因 5.5 已为 market_health 占用）`python3 scripts/integration_slots.py --date <YYYY-MM-DD>`（参数按 `--help` 实读：--date/--dry-run/--check-names）；② `scripts/integration_slots.py` `ensure_slots` 的 `json.loads` 包 try/except(ValueError, OSError)：解析失败 stderr 红字报文件名、info 记 json_error、返回 None 跳过该件不写回。实跑：`py_compile` 过；`--check-names` rc=0；`--date 2026-10-28 --dry-run` rc=0 且 10-28 json md5 前后一致（e8e739a3…）；坏 json 临时件（/tmp）走 except 路径返回 None 并报文件名。备份 `scripts/_bak/integration_slots.py.bak_2026-11-07_15A`、镜像 `_bak/SKILL.md.bak_2026-11-07_15A`。prompt 实体（Cowork 定时任务）改动仍归 Doctor 终端。 → 2026-11-07 审核者复验 PASS（镜像 diff 仅 L108-109 新增 5.7；脚本 diff 仅 L179→L179-185 try/except；`--check-names` rc 0、`--date 2026-10-28 --dry-run` rc 0 且 10-28 json md5 e8e739a3… 前后不变；/tmp 坏 json 走 except → stderr 红字报文件名、info.json_error 记、返回 None、坏件未被改写。限：坏 json 时 CLI 进程 rc 仍为 0，仅 stderr 可见）
 
 ## [ERR-20261111-001] 云端 Cowork 新环境下 `config.connect_write` 护栏按路径含 `/sessions/` 误拒 VM 本地副本 → 课件班 `dedup_kejian.py record` 在 `$HOME/dbroot` 副本上报 RuntimeError
-**状态**: 🔄 待修复（九儿实施者登记·不自标 ✅）
+**状态**: ✅ 已修复（2026-12-03 未参与实施的独立复验 PASS · `config.py:125-127` 只按 `/mnt/` 段判挂载盘；`tests/test_connect_write_guard.py` 5/5 OK，换回备份版 config 后 `test_sessions_home_dbroot_allowed` 报 RuntimeError；烛照 tests 全量 224 项 OK。班 prompt「写前」步骤与 /tmp 属主漂移未在本次范围）（原：🔄 待修复（九儿实施者登记·不自标 ✅））
 **优先级**: 🟡 中（fail-closed 不伤数据，但让「$HOME/dbroot」这条班内绕法对写库不可用；与 /tmp/dbroot 属主漂移叠加时，班内只剩换 /tmp 新根一条路）
 **触发场景**: 2026-11-11 17:04 UTC 九儿课件入库班（同日二次触发）。早班（05:39）因 `/tmp/dbroot` 属 nobody 不可写改用 `$HOME/dbroot`，当时零写入未暴露；本班有 2 份新课件，在 `$HOME/dbroot/烛照九阴/recap.db` 副本完成 dim 表插入后跑 `ZZJY_DATABASE_ROOT=$HOME/dbroot python3 tools/dedup_kejian.py record --all-new`。
 **硬证据/最小复现**（实跑）: 报 `RuntimeError: [connect_write] 拒绝直写挂载盘真盘: /sessions/rcw-…/dbroot/烛照九阴/recap.db`，exit=1。该路径在 VM 本地 home（`$HOME=/sessions/rcw-…`），并非挂载盘（挂载盘在 `$HOME/mnt/…`）。`config.py` L118-127：`if (("/sessions/" in s) or ("/mnt/" in s)) and not ZZJY_ALLOW_MOUNT_WRITE: raise`。同环境 `/tmp/dbroot` 属 nobody:nogroup、本班不可写。
@@ -953,7 +953,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 ---
 
 ## [ERR-20261112-001] 日报上云拆分器只认 echarts 版本串、不钉内联库哈希；题图缺失也照发
-**状态**: 🔄 已修待验（2026-11-12 Doctor 裁「修」：拆分器加 `PINNED_LIB_SHA256` 钉内联库源码指纹、`MIN_ASSETS=1` 题图必有，`--check-cdn` 模式不查名单；持久化负向测试 `brain/.tools/test_artifact_split_guards.py` 8 例全过；备份 `.bak_2026-11-12_pre-pin`。「不核原件是否当日新生成」「manifest 带会话路径」两条未动，仍属已知风险）｜2026-11-12 独立复验 PASS_WITH_LIMITS（未参与实施的 subagent）
+**状态**: ✅ 已修复（2026-12-03 未参与实施的独立复验 PASS · `artifact_split_zhuzhao.py` 加原件当期把关：report-meta 与 title 数据日各恰一处且一致、须等于 `--expect-date` 或太平洋时间今天，否则 exit 1 零产物；`.tools/test_artifact_split_guards.py` 12 例全 PASS；同一份 12-02 原件不给 `--expect-date`：备份版 exit 0 写出 3 件、现版 exit 1 零产物。同批已知风险②manifest 带会话路径未动）（原：🔄 已修待验（2026-11-12 Doctor 裁「修」：拆分器加 `PINNED_LIB_SHA256` 钉内联库源码指纹、`MIN_ASSETS=1` 题图必有，`--check-cdn` 模式不查名单；持久化负向测试 `brain/.tools/test_artifact_split_guards.py` 8 例全过；备份 `.bak_2026-11-12_pre-pin`。「不核原件是否当日新生成」「manifest 带会话路径」两条未动，仍属已知风险）｜2026-11-12 独立复验 PASS_WITH_LIMITS（未参与实施的 subagent））
 **优先级**: 🟡 中
 **触发**: 2026-11-12 独立复验 `brain/.tools/artifact_split_zhuzhao.py`（未参与实施的 subagent · 结论 PASS_WITH_LIMITS）做负向测试时发现。
 **硬证据（复验实跑）**: 12 个坏输入里 9 个 exit 1、零产物；**3 个放行**——① 内联库版本串改成 9.9.9、② 改成 5.5.0、③ 库体被改而版本串不变，均 exit 0 并写出产物。另：题图缺失时 exit 0、照发无图页。今天的实际产物无误（cdnjs 5.6.0 的 echarts.min.js 与原件内联源码逐字节相同，1,034,102 字节，sha bf4a2235）。
@@ -1049,7 +1049,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **自陈足迹**: 真目录只做了 sha、diff 和三测试的只读运行（-B），代码 sha 始终是 fba99fef4eaf80ca；未跑 git、未删文件；mnt 下只写了本段、本条状态行和 TODO 一行子项；临时物在 `$HOME/r5`（mnt 外，可清）。
 
 ## [ERR-20261116-001] 日报「小鲍总仓位」栏把入库闸门的说明文字当仓位显示——课件近期不给总仓位成数
-**状态**: ⚠️ 已知风险（首次登记；未修，是否改归 Doctor）
+**状态**: 🔄 已修待验（2026-12-03 独立复验 PASS · `gen_daily_report.py` `xb_band_text()` 遇「闸」开头改显「课件未给成数（截至 日期）」；`--no-side-effects` 实跑 12-02 成品显「小鲍总仓位：课件未给成数（截至 2026-12-02）」；`tests/test_gai_2026_12_03.py` Q22 三例 OK、备份版三例全红；功能验收归 Doctor）（原：⚠️ 已知风险（首次登记；未修，是否改归 Doctor））
 **优先级**: 🟡 中
 **触发场景**: 2026-11-16 CC 做「锚定-跟随流派」与日报的对位，只读核日报的仓位栏。
 **硬证据/最小复现**: `AI4ME/烛照九阴-outputs/烛照九阴日报_20261116.html` 里 `xb-band` 的内容是「小鲍总仓位：闸①：原文无任何0-1实数总仓位成数·亦无「降仓/控仓」等仓位定性语→position_repr=NULL；闸②：……」，是 340 个字符的入库审核说明。`tools/gen_daily_report.py` 取 `dim4_trade_plan` 最近一条非空 `position_band` 原样渲染（取数在 L1064 附近，渲染在 L3890、L3960 附近）。只读查库：214 条非空 `position_band` 中 26 条以「闸」开头；最近 5 个课件日（2026-11-10 至 11-16）都是这类说明。
@@ -1061,7 +1061,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **追记 2026-11-16（承独立复核订正与补充 · 状态不变 ⚠️）**: 对位文档的独立复核（未参与撰写者，实读生成器、实跑只读查询）核对本条后有三处订正与两处补充。① 首版「影响面」写了「仓位 · 三口径并列」卡的小鲍一格，不实：`pos_card`（L3964 附近）只定义、未被装配模板引用，成品与四期归档均无该卡，CC 复查 `grep -c pos_card` 为 1；已改。② 首版写「约两百字」，当期实为 340 个字符；26 条以「闸」开头的值长度 99–354；已改。③ 这类长说明不是近几天才有：长度超过 40 字符的说明性文本共 82 条，自 2026-07-02 起；最后一条档位词在 2026-06-29。④ 补充：这一行不带课件日期，取数不设日期上限（L1064–1065、L3893；带日期的写法只在未被引用的 L3962）。2026-11-13 一期显示的是 11-11 的内容，页面没有日期提示。⑤ 补充：库里另有入库时判读的 `position_stance`（218 行），可作替代显示，它是判读而非课件原话。来源 → `Event-Attribution-Ledger/研究材料/锚定-跟随流派/分批精读笔记/06-对位文档复核-v0.1.md`（已于 2026-11-17 删除，要点见《与烛照九阴日报的对位》文首「迭代记录」）。
 
 ## [ERR-20261116-002] 日报议息会前注记的日历只有 2026 年，键名写死 `meetings_2026`——2026-12-09 之后读不到会次
-**状态**: ⚠️ 已知风险（首次登记；未修；到期后的表现是推断，未实测）
+**状态**: ✅ 已修复（2026-12-03 GAI 积压场 · 未参与实施的审核 subagent 代签：`tools/gen_daily_report.py:233-240` `fomc_meetings()` 合并全部 `meetings_` 键、`:3484` 调用；`config/fomc_calendar.json` 含 `meetings_2027` 8 会次；抽出该函数对真配置实跑 20270120→「20270126 会前6」、20271110→「20271116 会前6」；正式成品 `outputs/烛照九阴日报_20261202.html` 显示「FOMC 12/8-9·含点阵图 · 会前 6 天」；`tests.test_r5_enhancements` 48 项 OK。原：已知风险，未修）
 **优先级**: 🟡 中
 **触发场景**: 2026-11-16 对位文档的独立复核读到 `fomc_note`（`tools/gen_daily_report.py` L3232 附近）与 `config/fomc_calendar.json`。
 **硬证据/最小复现**: `config/fomc_calendar.json` 的键只有 `_source`、`_usage`、`meetings_2026`；`meetings_2026` 共 8 次会议，最后一次是 2026-12-08 至 12-09（CC 实读核对一致）。
@@ -1075,7 +1075,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 
 ## [ERR-20261117-001] V.V. 的锚跟随输入工具拒绝把文件写进路径带「claude」开头目录的位置——在烛照九阴项目内落盘要走标准输出
 
-**状态**: ⚠️ 已知风险（工具的有意设计，不是缺陷；记在这里是因为 CC 一侧要用它）
+**状态**: 📌 常驻（2026-12-03 · 未参与实施的审核 subagent 核为非缺陷：V.V. 工具 `build_inputs.py:246` 的 `OUTPUT_CC_BOUNDARY` 属有意设计；CC 侧门禁在盘——`tools/self_recap_inputs.py:13` 注明不传 `--output`、`:48-52` 捕获标准输出后 `json.loads`，`tests/test_self_recap.py` 引用该模块 · 90 天复核 2027-03-03）
 **优先级**: 🟢 低
 **触发场景**: 2026-11-17 立「烛照九阴自复盘取代课件」PRD 后，试跑 V.V. 的只读输入工具 `Codex/Project Mirror/烛照九阴日报/skills/anchor-follow/scripts/build_inputs.py`，`--output` 指到会话临时目录。
 **硬证据/最小复现**: `python3 scripts/build_inputs.py --output /private/tmp/claude-501/…/inputs.json` 返回 `{"status": "failed", "reason": "OUTPUT_CC_BOUNDARY"}`，退出码 2，没有产出文件。不带 `--output`、把标准输出重定向到同一位置，退出码 0，产出 135884 字节。
@@ -1087,7 +1087,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 
 ## [ERR-20261117-002] 日报生成器带 `--output` 运行仍有两处间接写入——试跑把 11-16 的摘录文件的两个槽位键重算覆盖了
 
-**状态**: ⚠️ 已知风险（已发生一次非预期写入；Doctor 2026-11-17 裁定不恢复）
+**状态**: ✅ 已修复（2026-12-03 未参与实施的独立复验 PASS · `--no-side-effects` 缺 `--output` 或指正式成品目录均 exit 2；槽位 `write_back=not NO_SIDE_EFFECTS`、级别读数只跑 `--json`、摘日志 FileHandler；在 $TMPDIR 实跑 exit 0、产物 2.16 MB，`find -newer` 查 ~/Documents 全盘零写入；默认路径不变；Q23 四例 OK、备份版全红）（原：⚠️ 已知风险（已发生一次非预期写入；Doctor 2026-11-17 裁定不恢复））
 **优先级**: 🟡 中
 **触发场景**: 2026-11-17 做日报四处加强（PRD R5）。子代理为比对原件与副本的成品，用 `--date 20261116 --output <临时目录>` 运行原件 `tools/gen_daily_report.py`。CC 的指令只要求运行前检索生成器文件里有没有写库语句。
 **硬证据/最小复现**: `docs/daily_integration_2026-11-16.json` 的修改时间变为 2026-11-17 02:45。`eal` 键由「无（attribution.db 不可读）」变为「无」并多出 `note`「窗口 2026-11-15~2026-11-16 无 macro_* 发布/惊奇记录 · DB 最新发布 2026-09-04」；`starry_ne` 的 `note` 里「渲染产物（2026-11-05）」变成「（2026-11-04）」。四条摘录正文未动。改前的值是从 11-16 的正式成品页面反推的，该文件未入版本库，没有基线。CC 回原件实读确认：L1134 `_islots.ensure_slots(iso(data_day), write_back=True)`；`scripts/integration_slots.py` L193 内容有变即写回。
@@ -1099,7 +1099,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 
 ## [ERR-20261117-003] 日报两处与日期有关的已知限制：`--date` 回补时美股锚不按日期截断；交易日历没有未来日期
 
-**状态**: ⚠️ 已知风险（子代理读代码并实跑发现；CC 回原件核对了第一处的代码位置）
+**状态**: 🔄 已修待验（①独立复验 PASS：`gen_daily_report.py:789-791` 美股锚取数加 `trade_date < data_day`（两边同为 YYYYMMDD），Q24 源码断言 OK、备份版红；只有源码级断言，未做回补日行为重放。② 未做：理由——风险日报 `fetch_erp_atom.py:169`、`redesign_step.py:89`、`build_risk_daily.py:321` 以 `MAX(cal_date)` 判「日历覆盖到当日」，`redesign_step` 注明日历只到行情库班最后一次运行那天；复验核为部分成立：这些读者用它判覆盖、不判数据新鲜度，补入准确的未来日历本身不致误判，但会改其设计前提，且假期未公布前的未来 is_open 会被当真；须连带核读者，归 Doctor）（原：⚠️ 已知风险（子代理读代码并实跑发现；CC 回原件核对了第一处的代码位置））
 **优先级**: 🟢 低
 **触发场景**: 同上，R5 的验证。
 **硬证据/最小复现**: ① 用 `--date` 生成 2026-06-17、2026-09-14、2026-11-16 三个数据日，商业航天的同向锚 20 日超额三次都是 +18.8%。原件 L630–634 取的是库里该锚最新的 20 个交易日，不看数据日。② 行情库 `trade_cal` 最大日期就是当天（查时为 20261117），没有未来的行。
@@ -1114,7 +1114,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 
 ## [ERR-20261117-004] R5 交割日提示：日历查询只取数据日及以后，顺延日当天查不到已过去的第三个周五，提示为空；测试给的日历是生产给不出的
 
-**状态**: 🔄 副本已改；同一位独立审核者复验：顺延日当天提示为空、测试口径两条已消除（2026-11-17 06:50 经 Doctor 回「合入」已并入 `tools/gen_daily_report.py`，待第一份正式日报验证；「交割日之前的日期不含顺延」见 `[ERR-20261117-003]` 追记，未根治）
+**状态**: ✅ 已修复（2026-12-03 GAI 积压场 · 未参与实施的审核 subagent 代签：`tools/gen_daily_report.py:299-309` `load_trade_cal` 起点为数据日所在月 1 日，已入库（commit 54a5bb5）；正式成品验证——`outputs/archived/烛照九阴日报_20261117.html`「交割日前 3 天（2026-11-20）」、`_20261119`「前 1 天」、`_20261120`「交割日（2026-11-20）」；`tests.test_r5_enhancements` 48 项 OK、跑后项目与行情库无文件变动。「交割日之前不含顺延」属 ERR-20261117-003，另行跟踪。原：副本已改，待第一份正式日报验证）
 **优先级**: 🟡 中
 **触发场景**: 2026-11-17，R5 日报四处加强合入前，Doctor 令「日报加强CC你来做吧」，CC 派未参与实施的审核者只读复核副本 `tools/gen_daily_report_r5.py`。
 **硬证据/最小复现**: 审核者照抄生产查询在真实库上实跑：`data_day=20260622`（06-19 是第三个周五且休市，06-22 开市）→ 提示为空串，应为「股指期货交割日（2026-06-22）」。原测试 `test_text_follows_rolled_date` 传入的日历含早于数据日的 `20261120`，生产查询会把它滤掉，所以测试是绿的。
@@ -1137,7 +1137,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **来源**: `agents/句芒/logs/2026-11-17-课件入库审核.md`。
 
 ## [ERR-20261117-006] 兑现引擎观察窗口满 120 个交易日后不再往后算，状态与文字却照旧写「兑现中」「现 +x%」——日报上的「现」其实是窗口末日的数
-**状态**: 🔄 已核实，未修（改法涉及行为语义，待 Doctor 定）
+**状态**: ✅ 已修复（2026-12-03 GAI 积压场 · 未参与实施的审核 subagent 代签：Doctor 11-17 选①「改文字标期满」，已提交 75e386e＋7e0cf96；`tools/closure_engine.py:44,279` `WINDOW_FULL_TAG`、`gen_daily_report.py:446-489` 期满状态名与「其中期满」注记在盘；recap.db 只读：industry_signals 872 行、yuantu_buy_signals 31 行 gap_desc 以「观察期满」开头；12-02 正式成品含「观察期满（截至 2026-07-30）…→期末+」「（其中期满 3）」；`tests.test_closure_window_full` 25 项 OK。原：已核实，未修）
 **优先级**: 🟡 中
 **触发场景**: 2026-11-17 晚，把当日日报手推到托管页前，子代理通读新旧两版，报四条渊图信号的兑现文字与 11-13 版逐字相同、疑似没刷新；Doctor 回「去核」。
 **硬证据/最小复现**: `tools/closure_engine.py` 第 44 行 `WINDOW = 120`，第 214 行 `ds = [d for d in dates if d > disc and d in ex][:WINDOW]`：发现日之后只取前 120 个有行情的交易日，之后每天重跑结果都一样。只读实跑（行情末日 20261117，超额序列用引擎自己的 `load_excess`，把上限放开后重算作对比）：北美电网瓶颈（发现 2026-01-28，窗口末日 20260730）库内与页面「峰值+19.3%→现+7.0%」，截至 11-17 实为累计 +16.9%；铝供给缺口（窗口末日 20261105）页面「120日，累计-13.7%」，实为 128 日、−21.6%；台湾电力（窗口末日 20261111）页面「现+3.6%」，实为 +7.0%；电力系统瓶颈（窗口末日 20261029）页面「118日，累计+9.5%」，实为 131 日、+11.7%。11-13、11-16、11-17 三份日报里这四条的文字逐字相同。全表统计：`yuantu_buy_signals` 有锚有行情 138 条，窗口已满 27 条，其中状态仍是 open/closing 的 5 条；`industry_signals` 有锚有行情 1390 条，窗口已满 834 条，其中状态仍是 open/closing 的 303 条，库内累计与截至 11-17 的累计相差超过 10 个百分点的 253 条（最大的一组：光纤、光通信类，库内 +55.4%，实为 −5.7%，窗口末日 20260625）。
@@ -1203,7 +1203,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 
 
 ## [ERR-20261202-001] `us_anchor_daily.close_adj` 的复权基准不连续：除息前几日是复权价，更早的行是未复权价
-**状态**: ⚠️ 已知风险（2026-12-02 只读审计登记，代码与数据未动）
+**状态**: 🔄 已修待验（2026-12-03 独立复验 PASS，只核代码未取数 · `scripts/fetch_us_anchor.py` `FULL_HISTORY_START=2025-01-01`（库只读核：表内最早行 20250102），yahoo/yfinance/stooq/tushare 链一律从 min(--from, 起点) 拉到 --to 后 INSERT OR REPLACE 整段覆盖，回看 10 日保首日 pct；stockanalysis 单日路不变；Q26 两例 OK、备份版报错；限：stockanalysis 路写的未复权单日价仍会暂混基准，至下次全量路覆盖；功能验收归 Doctor）（原：⚠️ 已知风险（2026-12-02 只读审计登记，代码与数据未动））
 **优先级**: 🟡 中
 **触发场景**: 2026-12-02 Code 标签会话做两库重叠序列对拍（EAL `attribution.db` 的 `prices_daily` 未复权收盘，对 `market_data.db` 的 `us_anchor_daily.close_adj`），2026-07-10 以来各 101 个交易日全量比对。
 **硬证据/最小复现**: 只读查库（`mode=ro`）。SPY：09-10 为 757.83、09-11 为 764.29，与未复权收盘相等；09-14、09-15、09-16、09-17 为 758.9952、755.5139、752.1822、760.7110，比未复权收盘（760.88、757.39、754.05、762.60）各低约 1.88；09-18 起又相等（761.69）。同样的形态：QQQ 在 09-16、09-17、09-18 三日低约 0.73；NVDA 在 09-08、09-09 两日低约 0.25。其余日期差值为 0。这几行的 `updated_at` 分别是 09-21 至 09-23，晚于各自交易日约一周。
@@ -1214,7 +1214,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **来源**: 2026-12-02 Code 标签会话；未参与撰写的核验者先指出对拍基线不成立，会话全量对拍后发现。
 
 ## [NOTE-20261202-002] 日报两个固定槽位读的是早已停更的输入，页面上看不出过期
-**状态**: ⚠️ 已知风险（只读审计发现，代码未动）
+**状态**: 🔄 已修待验（2026-12-03 独立复验 PASS · `scripts/integration_slots.py` 宏观槽最新发布距数据日 >14 天显「上游已停更（最新 日期）」、as_of 填最新发布日；星空槽产物早于数据日 ≥7 天加过期提示；Q27 五例 OK、备份版 3 例红；`--no-side-effects` 实跑 12-02 成品显「as_of 2026-09-04 上游已停更（最新 2026-09-04）」「渲染产物已过期（2026-11-04，早于数据日 28 天）」；阈值与显示归 Doctor 验收）（原：⚠️ 已知风险（只读审计发现，代码未动））
 **触发/硬证据**: 2026-12-02 只读核对（未参与实施的子任务查证，C.C. 抽核行号）。① EAL 宏观槽位：`scripts/integration_slots.py:72–126` 读 EAL 的宏观发布表，该表最新发布日是 2026-09-04；12-02 成品显示「EAL · 宏观惊奇 as_of 2026-12-02 无 … DB 最新发布 2026-09-04」，`as_of` 填的是当日。② 渊图星空槽位：`integration_slots.py:43,130–155` 读 `Projects/星空/render-archive/yuantu-starry-skies-v3-full-inlined.html`，该文件修改时间 2026-11-04 22:33 PST，内含信号的最晚出现日是 2026-10-16；调用链 `tools/gen_daily_report.py:1362–1371`、渲染 `:2436–2444`。12-02 成品显示「渲染产物（2026-11-05）内无 signal_emerged_at=2026-12-02 的信号节点」。
 **根因**: 两个槽位都按「当日有没有新条目」取数，上游停更时结果恒为「无」，与「当日确实没有」无法区分；`as_of` 取运行日而不是数据截止日。
 **影响面**: 日报「隔日关注」固定槽位。读者会把「无」理解成当日无事件，而实际是上游三个月（宏观）或一个多月（星空）没有更新。
@@ -1223,7 +1223,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **来源**: 2026-12-02 Code 标签会话（行情库首批交接第 3 项）；`Projects/Financial/Event-Attribution-Ledger/records/行情库首批交接回报-2026-12-02.md` 第四节。同族：EAL `GOTCHAS.md` EAL-D006（宏观表停更）。
 
 ## [NOTE-20261202-003] 编排器新接入的两步若在持锁写库的瞬间被超时强杀，会留下公共写锁，取数脚本不回收陈旧锁
-**状态**: ⚠️ 已知风险（未发生；独立复验读代码指出）
+**状态**: ✅ 已修复（2026-12-03 未参与实施的独立复验 PASS · 剑酒青丘 `取数工具/fetch_cn_liquidity.py` `reclaim_stale_lock()`（读得出 pid、host 为本机或缺省、owner 龄 >30 分钟、进程已不在，四条齐备才原子改名回收）、`fetch_exchange_daily_info.py` 复用；`test_stale_lock_reclaim.py` 8/8 OK，同目录既有三测 119 项 OK，跑后 Projects／Database 零写入；限：`fetch_cn_macro.py` 与 refill 脚本仍写无 host 的旧 owner、本身不回收；云端班 owner 现为 `zhuzhao-日期-数字` 无 `pid=`，不会被误回收）（原：⚠️ 已知风险（未发生；独立复验读代码指出））
 **触发/硬证据**: `ops/mac_daily_marketdata.py:84–100` 的 `run()` 超时走 `subprocess.run(timeout=…)`，到时强杀子进程；`fetch_exchange_daily_info.py:162–171` 与 `fetch_cn_liquidity.py` 的同款 `acquire_lock` 用原子 mkdir 抢 `.market-data-writer.lock`，释放写在 `finally` 里，被强杀时不执行；抢锁逻辑不判断锁的年龄。未实跑复现。
 **根因**: 锁没有过期与回收机制；超时终止不给子进程收尾机会。
 **影响面**: 残锁出现后，编排器的 `exchange_info` 每班退出 3、整班标 FAIL，`cn_liquidity` 每班失败，烛阴云端班 10:00 抢不到锁，直到人工处理。写库段是单事务、耗时很短，超时值（600、900 秒）远大于正常耗时约 13 秒，概率低。

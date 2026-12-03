@@ -201,7 +201,7 @@ project: 龙鱼五力
 **✅ 落签（2026-11-05 · 未参与实施的审核者 · 独立核验后自主落签）**: PASS_WITH_LIMITS —— 与 `*.bak_2026-11-05_refdate` 对 diff：检测器仅加 `REF_DATE = None` 一行 ＋ `anchor_age_days` 一行改为 `(REF_DATE or today)`；测试仅加 `import datetime` ＋ 注释 ＋ `ce.REF_DATE = date(2026, 8, 31)`。实跑（HOME 桥到挂载盘）：新测试 **5/5 rc=0**；旧测试＋旧检测器、旧测试＋新检测器均 1 FAIL（正向-谷歌长协锁产能 kinds=['旧锚']）rc=1。生产等价：旧／新检测器全库实跑 stdout 逐字节相同（sha256 `0519a33b…`），均为 115 只 · 79 条（旧锚 51 · 无锚引用 22 · P3当事实 6）rc=1。根因实证：该句最高共现锚唯一为 `concept_OpticalModuleLongTermSupplyAgreement`（分 13，`created_at` 2026-08-20，`OLD_DAYS=60`），REF_DATE 10-19 → []、10-20 → ['旧锚']、11-05 → ['旧锚']（77 天）。限制：用例仍读实时 `mapping/latest.json`，图谱后续改动仍可能改变判定；`--date` 回放仍以今天计龄（实施方已列，归 Doctor）。
 
 ## [ERR-20261119-001] 龙鱼标的库目录里出现 0 字节的 `market_data.db`（项目内不该有行情库）
-**状态**: 🔄 待修复（生成方未定位）
+**状态**: ✅ 已修复（2026-12-03 未参与实施的独立复验 PASS · 按 Doctor 问答板 38A「复现条件已不存在」关闭：`find ~/Documents/Database/龙鱼-标的分析库 -name 'market_data.db*'` 零命中（含 -size 0 计数 0）；防复发教训 `通用教训.md` [G-X286]（第 4412 行）在盘；生成方未定位，按裁定不再追）（原：🔄 待签关闭（2026-12-03 Doctor 问答板 38A：按「复现条件已不存在」关闭——0 字节 market_data.db 已不在盘上（find 零命中）、两周未复发，生成方不再追；防复发移交通用教训 G-X286；待未参与实施的审核者核后落 ✅）（原：🔄 待修复（生成方未定位）））
 **优先级**: 🟡 中
 **触发场景**: 2026-11-19 `/conch database` 审查，复查子代理在 `Database/龙鱼-标的分析库/` 未跟踪件里发现。
 **硬证据/最小复现**: `ls -la Database/龙鱼-标的分析库/market_data.db` → 0 字节，mtime 2026-11-18 11:05；`file` 判为 empty；git 未跟踪。同目录 `cockpit.db` mtime 同为 2026-11-18 11:05（cockpit-snapshot 班最后一次运行）。
@@ -213,7 +213,7 @@ project: 龙鱼五力
 **追记（2026-11-19 晚 · 生成方线索收窄，仍未证）**：Doctor 指出它「像公共数据库」——同名于 `Market-Data/market_data.db`，但只有 0 字节、不是副本。① 机制实测：Python `sqlite3.connect('不存在的路径/market_data.db')` 后查一个不存在的表报 `no such table`，留下 0 字节文件；`sqlite3` 命令行 `select 1` 同样留下 0 字节文件（`$TMPDIR` 实跑）。② 龙鱼库现行代码与班说明里没有不带 `../Market-Data/` 的写法（grep 实读，含 `scheduled-live-mirror`），代码本身不会建它。③ cockpit-snapshot 班说明第 1 步是先 `cd` 到挂载的 `Database/龙鱼-标的分析库` 再跑脚本，并要求「输出简报：锚定日…累计行数」；空文件 mtime 11:05:17，比 `cockpit.db` 末次写入 11:05:10 晚 7 秒，落在该班运行时段。推断：班里的代理在出简报时，以当前目录下的裸文件名 `market_data.db` 临时查锚定日，建出了空库。撤回条件：该班 11-18 那次运行记录里查不到这类命令。该班 2026-11-19 已停，复发面主要在别的「先 cd 再临时查库」的班。建议预防：班说明里凡要临时查库的，写明绝对路径或 `../Market-Data/market_data.db`，并用 `file:…?mode=ro` 加 `uri=True`。空文件无消费方（grep 无人按该路径读）；2026-11-19 Doctor 定「给命令删掉」，终端按「是文件且 0 字节」守卫删除，回读 `No such file or directory`。生成方仍未坐实，状态不变。同族跨项目，已升格 `permanent/通用教训.md` G-X286（2026-11-19 /save Doctor 勾选）。
 
 ## [ERR-20261122-001] `record_writer.upsert_analysis` 同日覆盖只按日期不看 scorer：后到的 deepseek 批跑抹掉当日 claude 腿条目
-**状态**: 🔄 待修复（2026-11-22 brain-dream 登记 · 未修 · 修法待定）
+**状态**: ✅ 已修复（2026-12-03 · 未参与实施的独立复验 subagent 代签：record_writer 去重键为 (analysis_date, scorer)，tests/test_record_writer_keys.py 3/3、备份版 1/3（同日 claude 被 deepseek 抹掉复现）；调用方 score_with_llm 传 scorer=deepseek、write_aerospace 缺省归 claude，无依赖旧行为者；11-22 丢失 5 只 claude 条目是否回补另归 Doctor；原：2026-11-22 登记，12-03 CC 实施）
 **优先级**: 🔴 高（金融评分数据静默丢失；周更日志称「27/27 落库」但现盘 22/27）
 **触发场景**: 2026-11-22 周更班 06:12 UTC 写入 27 只 A 股双 scorer；09:06–09:08 UTC 另一场 deepseek 批跑（`Database/行业研究/consumers/龙鱼五力/reports/llm_score_*_20261122_0908xx` 30 只、`batch_out/batch_20261122_0906xx–0907xx`）重写 records，与常更重叠的 300308/300502/002463/002916/600183 五只 11-22 claude 条目被删。
 **硬证据/最小复现**: ① 五只 records mtime 09:08:03–09:08:31 UTC，其余 22 只 06:12:42–06:12:56；② 五只 11-22 仅剩 deepseek 条目，`report_path` 指向 `…_20261122_0908xx.json`；③ `对比校正/全库_对比_20261122.md`（mtime 06:13）仍含五只 claude 11-22 分（如 中际旭创 88.0/92.0），证明覆盖前存在；④ `record_writer.py` L83–86：`rec["analyses"] = [a for a in … if a.get("analysis_date") != analysis_date]`——不区分 scorer。
@@ -223,3 +223,17 @@ project: 龙鱼五力
 **预防门禁**: record_writer 写后断言「同日其他 scorer 条目数不减」；周更班落库回读改在班末与次日各核一次。
 **来源**: brain-dream 2026-11-22 核对 `logs/2026-11-22-龙鱼双scorer周更.md`（盘上实读 + 未参与实施的 subagent 独立复核）；报告 `logs/dream/2026-11-22-dream.md`。
 **升格**: 2026-11-23 与同族条目合并升格通用教训 [G-X291]（多写方共用记录的去重键须含全部区分维度 · Doctor 批 DRM-20261122-1231-02）
+**回补核查（2026-12-03 · Doctor 批「查原始日志或备份，能还原原值就回补，否则登记缺失」）**: 结论＝**五只均未回补，登记缺失**——盘上找不到任何一只 11-22 claude 条目的完整原值（六维＋thesis＋engine_facts＋_meta），只剩总分与「相对 deepseek 的维度差」。逐处检索【实读】：① `龙鱼-标的分析库` 是 git 仓，五只 records 的提交历史为 10-27 `5f13c0a` 之后直接到 11-30 `c37b245`，后者在 11-22 09:08 UTC 覆盖之后，不含该五条；② 库内 `_bak/`（仅 688818/688322 两件 12-01 备份）、`archived/`（两件孤儿）、`artifact_backups/`（最新 09-12 tar）均无 11-22 内容；③ `对比校正/全库_对比_20261122.md`（06:13）有五只 claude 总分（中际 88.0、新易盛 84.0、沪电 82.5、深南 74.5、生益 83.5）与「deepseek−claude」逐维差，但没有 claude 六维原值，且当时的 deepseek 条目已在 09:08 被重写，逐维反推不可靠（亦属禁止的重算）；④ `趋势/常更标的_分数趋势_20261122.md` 与 `c37b245:_index/龙鱼个股库看板_暗.html` 的 hist 只有 (日期, 总分, scorer)；⑤ `行业研究/consumers/龙鱼五力/{batch_out,reports}` 11-22 文件全是 09:06–09:08 deepseek 批跑产物；⑥ brain `logs/2026-11/2026-11-22-龙鱼双scorer周更.md`、`logs/dream/2026-11-22-dream.md`、`龙鱼五力/_bak` 只有叙述与总分。claude 腿由云端周更班写入，其会话输入不在本机。影响：五只 claude 腿 11-15、11-22 两期断档（11-08 → 12-01），趋势与对比按缺期处理，不补数。
+
+## [ERR-20261201-001] `score_subitems.write_lib` 按「ts_code_当日简称」拼记录路径：简称漂移（除息 XD 前缀 / -W 后缀）另起孤儿文件
+**状态**: ✅ 已修复（2026-12-03 · 未参与实施的独立复验 subagent 代签：record_writer._record_path 按 ts_code 前缀定位，test_name_drift_writes_back_to_existing_file 新版过、备份版失败（另起 688818.SH_XD电科蓝.json）；records/ 132 件无同 ts_code 重复文件；write_lib 侧 12-01 已验收 PASS；原：write_lib 12-01 修复并验收，record_writer 同根子项 12-03 CC 补修）
+**优先级**: 🔴 高（金融评分时间序列静默断裂；写库日志照样打印 written）
+**触发场景**: 2026-12-01 龙鱼双 scorer 周更（11-28 漏跑补跑），deepseek 腿 27 只全部打印 `written`，但 688818.SH 写到 `records/688818.SH_XD电科蓝.json`、688322.SH 写到 `records/688322.SH_奥比中光-W.json`（各 1 条），正本 `688818.SH_电科蓝天.json` / `688322.SH_奥比中光.json`（48 条）没有 12-01 条目。
+**硬证据/最小复现**: ① `ls records/688818* records/688322*` 各 2 个文件，孤儿 mtime 2026-12-01 07:09/07:11、正本 11-22；② `score_subitems.py` 原 `write_lib`：`path = os.path.join(LIB, f"{ts}_{name}.json")`，`name` 取 pack `stock.name`（tushare 当日简称）；③ 姊妹脚本 `write_claude_score.py` 按 `startswith(ts+"_")` 找既有记录，不受影响。
+**根因**: 记录主键实际是 ts_code，但 deepseek 写库器用会漂移的简称拼文件名。
+**影响面**: 下游 `build_dual_compare` / `score_trend` / `build_dark_board` 按文件读，会出现同代码两条记录、ds 腿序列断档；不止常更标的，凡 tushare 简称临时变化（除权除息日 XD/XR/DR、-W、ST 帽子）的标的都会中招。
+**修法（已做）**: ① `score_subitems.write_lib` 改为先按 `ts_code_` 前缀找既有记录，找不到才按简称新建（备份 `龙鱼五力/_bak/score_subitems.py.bak_2026-12-01_name-drift-path`）；② 两个孤儿的 12-01 deepseek 条目并回正本（正本备份 `龙鱼-标的分析库/_bak/*.bak_2026-12-01_pre-orphan-merge`），孤儿移入 `龙鱼-标的分析库/archived/*.archived_2026-12-01`（未删）；③ 负向自测：临时库放 `000001.SZ_旧名.json`，以简称 `XD新名` 调 `write_lib`，结果写回旧名文件、未新建文件【实跑】。
+**预防门禁**: 写库器一律以 ts_code 前缀定位记录；周更班落库回读加「每代码恰 1 个 records 文件」断言。`record_writer._record_path` 同样按简称拼路径（未改，属同族隐患，另见 ERR-20261122-001 同文件）。
+**来源**: 2026-12-01 longyu-weekly-dualscorer 补跑班（`logs/2026-12-01-龙鱼双scorer周更.md`）。
+**同族**: 与 ERR-20261122-001 同属「多写方共用记录、主键/去重键不全」族（G-X291）——本条为同族第二次复发，应并入 G-X291 追记。
+**独立验收（2026-12-01 · 未参与实施的审核 subagent）**: PASS — 备份↔现行 diff 仅 ts_code 前缀定位改动，负向复测（临时库 000001.SZ_旧名.json + 简称 XD新名）写回旧名文件且未新建；27 只常更 A 股各恰 1 个 records 文件、12-01 deepseek/claude 各恰 1 条；两正本 48→50 条无丢失（11-22 条目在），孤儿已入 archived 且其 12-01 deepseek 条目与正本完全相等；三份产出 mtime 12-01 且不含孤儿简称。

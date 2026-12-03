@@ -1,6 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""PEC 判据/方法论 · 「规范落点 ↔ 现行执行件」同版校验 · **v2**（只读 · 提示器级）
+"""PEC 判据/方法论 · 同版校验 · **v3**（只读 · 提示器级）
+
+**v3（2026-12-03 · 承 Doctor 批 GAI Q30 · `GOTCHAS.md` `G-35` 追记）· 挂到 2026-10-07 判据更新后的新结构**
+------------------------------------------------------------------------------------------------
+2026-10-07 判据更新（PEC 提交 a5b8d02）改写系统件时删掉了声明指纹，并在 `系统 §二／§四` 写明：
+「现行入口版本以本件 `criteria_version` 为准，取材子规范须同版；执行件与汇总件使用指针。
+旧起手包指纹校验属于已退役的条文复述链」。本脚本自那时起每跑必红（找不到声明）、无人发现。
+v3 据新结构改校验面：
+  · **同版对改为 `系统` ↔ `候选面.md`（取材子规范）**；起手包（KIT）已退役、**移出校验面**（不再读它）。
+  · 新增**版本一致**：两件 frontmatter `criteria_version` 必须存在且相等。
+  · 被校块：`系统` §二 2.0 ／ §四 ／ §七 7.1（同 v2）＋ `候选面.md` 正文（frontmatter 之后全文）。
+  · 声明指纹仍只在 `系统` 一处（§二 头「版本消费」注之后），在被校块之外。
+  · `--self-test` 增攻击：删声明（即 10-07 的真实失效形态）／版本不一致 ／ 候选面抹关键串 ／ 改块不改声明。
+以下 v2 说明中凡提「起手包」者，系 v2 时点记录，v3 起不适用；能力边界（不保证位置／不保证逐字同版／只做正向检查／不是闸）照旧成立。
+
+（v2 原标题：PEC 判据/方法论 · 「规范落点 ↔ 现行执行件」同版校验 · v2）
 
 为什么存在
 ----------
@@ -46,6 +61,9 @@ D = "Documents/Claude/"
 HOST = "/Users/lunarabbit/" + D
 
 SYS = "Projects/PEC/文明基因/判据/文明基因系统.md"
+CAND = "Projects/PEC/文明基因/判据/候选面.md"
+# ⚠ v3（2026-12-03）：KIT（起手包）已按 2026-10-07 系统件明文退役，**不再进入任何 PAIRS／BLOCKS／CONDITIONAL**；
+#   常量保留仅作历史对照，脚本不读它。
 # ⚠ 2026-10-01 订正：路径原为 `brain/logs/checkpoints/…`——**日志月折后（meditation 折进 `logs/YYYY-MM/`）该路径失效**，
 #   本脚本自 2026-09-30 前后起**静默 exit 1**，「改一边必改另一边」的机械动作**实际已断**。
 #   由第七轮独立复验者实跑逮出（判据侧系统↔起手包漂移即因此长期无人发现）。
@@ -60,46 +78,30 @@ BLOCKS = {
           #   把 2.0（五）／2.0（六）／起手包 §三 表体各增一字，指纹**都变**。
           #   纳入后它与其余两块同受指纹盯：改它而不更新声明 ⇒ 红。
           ("### 7.1 入场表单", "## §八")],
-    KIT: [("## 三、可执行判据集", "## 四、输入件与产出")],
+    # v3：候选面正文（frontmatter 之后全文）；起手包块已随退役移除
+    CAND: [("# 候选面 · 取材", "\x00<EOF>")],
 }
 
 PAIRS = [
+    # v3（2026-12-03）：同版对＝系统件 ↔ 取材子规范 `候选面.md`（2026-10-07.1 起「取材子规范须同版」）。
+    #   关键串取两件都写着的 `S4` 候选池两门现行口径（2026-09-26 换轴 · 2026-09-29 订正）与取材规格名。
     {
-        "name": "判据条文（§二 2.0 ↔ 起手包 §三）",
-        "files": [SYS, KIT],
-        "canaries": ["再次被用于回答", "政权数 ≥2", "≥2 个不同处境下的重新选中实例",
-                     "o` 后回归 `i`", "钟摆型", "可证伪条件", "政权层产物", "同一对象两层"],
-    },
-    {
-        "name": "执行定义（§四 4.1 ↔ 起手包 §三）",
-        "files": [SYS, KIT],
-        "canaries": ["两者并列", "不要求教学主体", "被引文本", "被搬形制", "被教正典",
-                     "制度连续", "G-08", "`S6` 规则二"],
-    },
-    {
-        "name": "引录体例（§四 4.5 ↔ 起手包 §三）",
-        "files": [SYS, KIT],
-        "canaries": ["逐字引录必须紧跟一个", "文件:行号", "为何支撑",
-                     "转述／标签／强调一律不加引号"],
+        "name": "取材子规范（系统 §二 2.1／2.2 ↔ 候选面.md）",
+        "files": [SYS, CAND],
+        "canaries": ["两门并列", "不要求教学主体", "两者并列", "五类材料", "三段通道", "晋升面"],
     },
 ]
 
+# v3：两件 frontmatter 的 criteria_version 必须存在且相等
+VERSION_FILES = [SYS, CAND]
+VER_RE = re.compile(r"^criteria_version:\s*(\S+)\s*$", re.M)
+
 # 只在被点名的件里要求出现（本体不在规范落点，不能进上面的「每件都要有」清单）
 CONDITIONAL = [
-    {"file": KIT, "canaries": ["被用作正当性表述", "作为被争夺的对象出现"],
-     "why": "`B1` 入场表单**四列**〔**订正 2026-10-01**：原「五列」——第 4 档「作为原因／条件出现（地缘 · 气候 · 禀赋）」已随 Doctor 裁删；本描述未跟改，由第七轮独立复验者逮出〕（**本体已迁**：`文明基因/判据/文明基因系统.md` §七 `7.1 入场表单（S8 · 四列）`〔**订正 2026-10-01b**：本指针串原写「**五列**」——**与同批已改的姊妹落点（`raw/2026-09-25_analysis_文明基因晋升系统与形成史.md:623` 的指针目标）是同一缺陷的两处**，那边改了、这边漏改；**且漏的这处在当时刚被列为头号修复目标的文件里**。承第八轮独立复验者逮出。〕；**2026-09-29 前**本体住在 `raw/2026-09-25_analysis_文明基因晋升系统与形成史.md` §14.5，该处**现只留指针** · 承审计 `C-03`／P2 裁定⑭）"},
-    # ⚠ 2026-10-01 新增（承 Doctor 裁「补表 ＋ 加守卫」）：守 `起手包 §三` 必须复述 `2.0（五）` 二值判定表本体。
-    #   为什么要有这条：同日规则三行已改为「其余情形 ⇒ 见 `2.0（五）` 二值判定表」，而**本件当时无此表**
-    #   ⇒ 执行者「照书跑到一半发现无处可查」。**canary 集原不覆盖该表**（第八轮复验者指出），故补此守卫。
-    #   两条 canary 取本表**独有**的行文（不在 §三 别处出现），以保证「缺表即红」归因唯一。
-    {"file": KIT, "canaries": ["未达 ≥2 处境", "久无重选、未被否定", "其余情形 ⇒ 见"],
-     "why": "`2.0（五）` 二值判定表本体（**2026-10-01 补入本件** · 承 Doctor 裁）——本表**本体在系统件**，执行件须**同版复述**〔**订正 2026-10-01m**：原写「`系统 §二 2.0（七）` 口径」，而**该节不存在**（`2.0` 止于（六））——系本批在**头号修复目标那个文件里**新造的悬空引用，且只在报红时打印、盘上无读者；由**第九轮独立复验者**逮出〕；若本件缺表，则规则三行的「见 `2.0（五）`」**无处可指**（该缺口由第七轮复验者逮出、第八轮复核）"},
-    # ⚠ 2026-10-01 新增（承第九轮独立复验者 E5(b)/(c)）：**两侧成对**钉住「规则三的现行措辞」。
-    #   为什么要有这条：原 canary 只挂 KIT、且只钉行首串 ⇒ 第九轮变异实测证明
-    #   「**单侧**改回旧措辞 ＋ 同步指纹」与「**两侧**都改回」**均全绿**——而那正是 `G-35` 要治的形状。
-    #   两侧各钉同款 canary 后，任一侧缺失即报红（对应第九轮变异 T4／T5）。
+    # v3（2026-12-03）：原两条 `file: KIT` 条件项（B1 四列表复述 · 2.0（五）二值表复述）随起手包退役移除；
+    #   其历史见 `_bak/check_pec_parity.py.bak_2026-12-03_rehang-1007` 与 `GOTCHAS.md` `G-35` 追记。
     {"file": SYS, "canaries": ["其余情形 ⇒ 见"],
-     "why": "`2.0（二）` 规则三的**现行措辞**（系统侧 · 与 KIT 侧同款 canary 成对）"},
+     "why": "`2.0（二）` 规则三的**现行措辞**（系统侧）"},
 ]
 
 # 声明指纹的读取位置（v2 新增回读）：在系统件里声明，须与实算一致
@@ -155,7 +157,8 @@ def _read(rel: str, base: str | None) -> str:
 
 
 def check(base: str | None = None) -> tuple[int, list, str, list]:
-    rels = sorted({r for pr in PAIRS for r in pr["files"]} | {c["file"] for c in CONDITIONAL})
+    rels = sorted({r for pr in PAIRS for r in pr["files"]} | {c["file"] for c in CONDITIONAL}
+                  | set(VERSION_FILES) | set(BLOCKS))
     texts, bad = {}, []
     for rel in rels:
         try:
@@ -172,6 +175,16 @@ def check(base: str | None = None) -> tuple[int, list, str, list]:
             for can in pr["canaries"]:
                 if can not in texts[rel]:
                     bad.append(f"[{pr['name']}] {rel} —— 缺关键串：「{can}」")
+    vers = {}
+    for rel in VERSION_FILES:
+        if rel in texts:
+            m = VER_RE.search(texts[rel])
+            vers[rel] = m.group(1) if m else None
+            if m is None:
+                bad.append(f"[版本一致] {rel} —— frontmatter 缺 `criteria_version`")
+    got = {v for v in vers.values() if v}
+    if len(got) > 1:
+        bad.append("[版本一致] criteria_version 不一致：" + " · ".join(f"{r}={v}" for r, v in sorted(vers.items())))
     warns = []
     for cd in CONDITIONAL:
         if cd["file"] in texts:
@@ -192,7 +205,7 @@ def check(base: str | None = None) -> tuple[int, list, str, list]:
             bad.append(f"未在 {DECLARED_IN} 找到声明的同版指纹（格式：`同版指纹 `<12位小写十六进制>``）")
         elif m.group(1) != fp:
             bad.append(f"**同版指纹失配**：声明 `{m.group(1)}` ≠ 实算 `{fp}` "
-                       f"⇒ 件被改过而声明未更新。修法：把三处声明改成 `{fp}` 并留痕。")
+                       f"⇒ 件被改过而声明未更新。修法：把 `系统 §二` 头的声明改成 `{fp}` 并留痕（v3 只此一处声明）。")
     return (1 if bad else 0), bad, fp, warns
 
 
@@ -204,42 +217,51 @@ def main(argv: list) -> int:
             for b in bad0:
                 print("   ", b)
             return 2
-        rels = sorted({r for pr in PAIRS for r in pr["files"]} | {c["file"] for c in CONDITIONAL})
-        with tempfile.TemporaryDirectory() as td:
-            before, targets = {}, {}
-            for rel in rels:
-                p = resolve(rel)
-                before[rel] = hashlib.sha256(open(p, "rb").read()).hexdigest()
+        rels = sorted({r for pr in PAIRS for r in pr["files"]} | {c["file"] for c in CONDITIONAL}
+                      | set(VERSION_FILES) | set(BLOCKS))
+        before = {rel: hashlib.sha256(open(resolve(rel), "rb").read()).hexdigest() for rel in rels}
+
+        def attack(label, rel, old, new, expect_sub):
+            with tempfile.TemporaryDirectory() as td:
+                for r in rels:
+                    shutil.copy2(resolve(r), os.path.join(td, os.path.basename(r)))
                 t = os.path.join(td, os.path.basename(rel))
-                shutil.copy2(p, t)
-                targets[rel] = t
-            # 攻击 1：抹掉「为何支撑」（本批真实漏过的那一条）
-            t = open(targets[KIT], encoding="utf-8").read()
-            open(targets[KIT], "w", encoding="utf-8").write(t.replace("为何支撑", "已抹"))
-            rc1, bad1, _, _ = check(base=td)
-            print(f"[自检 1] 抹掉「为何支撑」：退出码 {rc1}（应 1）")
-            for b in bad1:
-                print("   ", b)
-            # 攻击 2：改件不改声明指纹 ⇒ 应指纹失配
-            t2 = open(targets[SYS], encoding="utf-8").read()
-            open(targets[SYS], "w", encoding="utf-8").write(t2.replace("政权数 ≥2", "政权数≥2"))
-            rc2, bad2, fp2, _ = check(base=td)
-            hit = any("同版指纹失配" in b for b in bad2)
-            print(f"[自检 2] 同义改动（去掉空格）：退出码 {rc2}（应 1）· 指纹失配被抓={hit}（应 True）· 实算 {fp2}")
-            for rel in rels:  # 原件未被改动
-                if hashlib.sha256(open(resolve(rel), "rb").read()).hexdigest() != before[rel]:
-                    print(f"[自检 3] ✗ 原文件被改动：{rel}")
-                    return 2
-            print("[自检 3] 原文件未被改动 ✓")
-            ok = rc1 == 1 and any("为何支撑" in b for b in bad1) and hit
-            print(f"[自检 4] 负向断言={'通过 ✓' if ok else '失败 ✗'}")
-            return 0 if ok else 2
+                txt = open(t, encoding="utf-8").read()
+                if old not in txt:
+                    print(f"[{label}] ✗ 攻击前提不成立：未找到「{old[:30]}」")
+                    return False
+                open(t, "w", encoding="utf-8").write(txt.replace(old, new, 1))
+                rc, bad, _, _ = check(base=td)
+                hit = rc == 1 and any(expect_sub in b for b in bad)
+                print(f"[{label}] 退出码 {rc}（应 1）· 命中「{expect_sub}」={hit}")
+                for b in bad:
+                    print("   ", b)
+                return hit
+
+        sys_txt = open(resolve(SYS), encoding="utf-8").read()
+        mdecl = FP_RE.search(sys_txt)
+        ok = [
+            attack("自检 1 · 候选面抹「两门并列」", CAND, "两门并列", "已抹", "两门并列"),
+            attack("自检 2 · 改系统 2.0 块不改声明", SYS, "政权数 ≥2", "政权数≥2", "同版指纹失配"),
+            attack("自检 3 · 候选面 criteria_version 改值", CAND, "criteria_version: ", "criteria_version: X", "criteria_version 不一致"),
+            attack("自检 4 · 删声明指纹（2026-10-07 真实失效形态）", SYS,
+                   mdecl.group(0) if mdecl else "<无声明>", "已删", "未在"),
+            attack("自检 5 · 改候选面正文不改声明", CAND, "候选面是「取材」", "候选面是「取 材」", "同版指纹失配"),
+        ]
+        for rel in rels:
+            if hashlib.sha256(open(resolve(rel), "rb").read()).hexdigest() != before[rel]:
+                print(f"[自检 6] ✗ 原文件被改动：{rel}")
+                return 2
+        print("[自检 6] 原文件未被改动 ✓")
+        allok = all(ok)
+        print(f"[自检 7] 负向断言={'通过 ✓' if allok else '失败 ✗'}")
+        return 0 if allok else 2
 
     rc, bad, fp, warns = check()
     if "--print" in argv:
         print(fp)
         return rc
-    print(f"同版指纹（实算）{fp} · 对 {len(PAIRS)} 组 ＋ 条件项 {len(CONDITIONAL)} 组")
+    print(f"同版指纹（实算）{fp} · 对 {len(PAIRS)} 组 ＋ 条件项 {len(CONDITIONAL)} 组 ＋ 版本一致 {len(VERSION_FILES)} 件")
     for w in warns:
         print("   ", w)
     if rc == 0:
@@ -248,8 +270,8 @@ def main(argv: list) -> int:
         print(f"✗ 发现 {len(bad)} 处：")
         for b in bad:
             print("   ", b)
-        print("\n修法：改 `系统 §二／§四` 任一关键串后必须同批改 `起手包 §三`（或反向）；"
-              "改完把三处声明指纹更新为上面的实算值，重跑本脚本，并在 `GOTCHAS.md` `G-35` 留痕。")
+        print("\n修法（v3）：改 `系统` 被校块或 `候选面.md` 后，两件 `criteria_version` 须同值、关键串两边都在；"
+              "改完把 `系统 §二` 头的声明指纹更新为上面的实算值，重跑本脚本，并在 `GOTCHAS.md` `G-35` 留痕。")
     return rc
 
 

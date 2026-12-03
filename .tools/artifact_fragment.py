@@ -30,7 +30,15 @@ def die(msg):
 
 
 def brain_root():
-    cands = [os.environ.get("BRAIN_ROOT")] + sorted(glob.glob("/sessions/*/mnt/Documents/Claude/brain")) \
+    # 2026-12-03 Doctor 批（风险日报 ERR-20261116-012 ③）：BRAIN_ROOT 一旦设置（含空串）就只认它；
+    # 不合格（不是带 .tools 子目录的目录）即报错退出，不回落到会话挂载目录或真实 brain——
+    # 否则漏建 .tools 的假 brain 会让拆分器把产物写进真实暂存件。未设置时行为不变。
+    env = os.environ.get("BRAIN_ROOT")
+    if env is not None:
+        if env and os.path.isdir(os.path.join(env, ".tools")):
+            return env
+        die("环境变量 BRAIN_ROOT=%r 不合格（须是带 .tools 子目录的 brain 根目录）；不回落到其他候选" % env)
+    cands = sorted(glob.glob("/sessions/*/mnt/Documents/Claude/brain")) \
         + [os.path.expanduser("~/Documents/Claude/brain")]
     for c in cands:
         if c and os.path.isdir(os.path.join(c, ".tools")):

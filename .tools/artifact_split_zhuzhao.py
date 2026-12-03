@@ -16,10 +16,14 @@
   大图类型未知、回填校验不过、build() 拒绝、片段里外链/外置引用数量不符。所有检查都在第一次写盘之前做完。
 - 不删任何文件；历史资源留在 assets/ 里，当期清单见 manifest.json。
 - 本工具不联网核对 CDN 文件；要核对 cdnjs 那份与内联那份是否等价，在能上网的终端跑 --check-cdn（只读、不写产物）。
-用法：python3 artifact_split_zhuzhao.py [--src <原件.html>] [--max-chars 300000]
+- 原件须是当期新生成（2026-12-03 · GOTCHAS ERR-20261112-001 同批已知风险①）：原件里的数据日（report-meta 行与 <title>
+  各恰好一处且一致）必须等于期望日期；期望日期取 --expect-date，缺省为太平洋时间的今天（本班 cron 按太平洋时间
+  周一至周五 10:00 跑，当日 A 股数据日＝该日）。不符、找不到或两处不一致即 exit 1、不写产物——上游没写新文件时
+  不会把旧报重发成功。--check-cdn 模式不查。
+用法：python3 artifact_split_zhuzhao.py [--src <原件.html>] [--max-chars 300000] [--expect-date YYYY-MM-DD]
      python3 artifact_split_zhuzhao.py --check-cdn      下载 CDN 文件与内联库源码比对，只打印结论
 """
-import argparse, base64, hashlib, json, os, re, sys
+import argparse, base64, datetime, hashlib, json, os, re, sys
 
 sys.dont_write_bytecode = True  # import 同目录模块时不往 .tools/__pycache__ 里添文件
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -44,6 +48,11 @@ SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S | re.I)
 VERSION = re.compile(r"""[A-Za-z_$][\w$]*\.version\s*=\s*["'](\d+\.\d+\.\d+)["']""")
 
 
+META_DAY = re.compile(r'<div class="report-meta">数据日 (\d{4}-\d{2}-\d{2}) ｜')
+TITLE_DAY = re.compile(r"<title>烛照九阴日报 · (\d{4}-\d{2}-\d{2})</title>")
+DEFAULT_TZ = "America/Los_Angeles"
+
+
 def die(msg):
     sys.exit("split FAIL（fail-closed，未写出产物）：" + msg)
 
@@ -51,6 +60,33 @@ def die(msg):
 def default_src(brain):
     # brain 根是 <Documents>/Claude/brain，原件在 <Documents>/Claude/Projects/Financial/烛照九阴/outputs/… 下（2026-11-23 迁出 AI4ME）
     return os.path.join(os.path.dirname(os.path.dirname(brain)), DEFAULT_SRC)
+
+
+def expected_day(arg):
+    """--expect-date（YYYY-MM-DD 或 YYYYMMDD）→ 'YYYY-MM-DD'；缺省取太平洋时间的今天。"""
+    if arg:
+        a = arg.strip()
+        for fmt in ("%Y-%m-%d", "%Y%m%d"):
+            try:
+                return datetime.datetime.strptime(a, fmt).date().isoformat()
+            except ValueError:
+                pass
+        die("--expect-date 不是日期：%s" % arg)
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.datetime.now(ZoneInfo(DEFAULT_TZ)).date().isoformat()
+    except Exception as ex:  # 没有时区库时不猜，要求显式给日期
+        die("取不到太平洋时间的今天（%s）；请用 --expect-date 显式给期望数据日" % ex)
+
+
+def source_data_day(html):
+    """原件里的数据日：report-meta 行与 <title> 各恰好一处且一致，否则 fail-closed。"""
+    meta, title = META_DAY.findall(html), TITLE_DAY.findall(html)
+    if len(meta) != 1 or len(title) != 1:
+        die("原件里的数据日标记不是各恰好一处（report-meta %d 处、title %d 处）" % (len(meta), len(title)))
+    if meta[0] != title[0]:
+        die("原件里的数据日前后不一致：report-meta %s ≠ title %s" % (meta[0], title[0]))
+    return meta[0]
 
 
 def find_echarts(html):
@@ -149,6 +185,7 @@ def main():
     ap.add_argument("--src")
     ap.add_argument("--max-chars", type=int, default=300000)
     ap.add_argument("--check-cdn", action="store_true")
+    ap.add_argument("--expect-date", help="期望的原件数据日 YYYY-MM-DD；缺省＝太平洋时间的今天")
     a = ap.parse_args()
     brain = artifact_fragment.brain_root()
     src = os.path.expanduser(a.src) if a.src else default_src(brain)
@@ -162,6 +199,10 @@ def main():
     if a.check_cdn:
         global CHECK_PIN
         CHECK_PIN = False
+    else:
+        want, got = expected_day(a.expect_date), source_data_day(html)
+        if got != want:
+            die("原件数据日 %s ≠ 期望 %s（上游可能没生成当期日报；不重发旧报）" % (got, want))
     doc, info, assets, lib = slim_doc(html)
     if a.check_cdn:
         check_cdn(lib, info)
