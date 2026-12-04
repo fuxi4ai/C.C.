@@ -1621,7 +1621,7 @@ CANDIDATES = [
 
 ## [ERR-20261203-002] 为核对正则 `import build_risk_daily`，模块顶层即整份构建：沙箱断网下跑出降级版并写盘（CC 本场事故）
 
-**状态**: 🔄 已修待验（读数库、留存历史已精确还原；6 个输出文件待 Doctor 定处理方式）
+**状态**: 🔄 已修待验（读数库、留存历史已精确还原；6 个输出文件 Doctor 裁「等 2026-12-04 09:00 PT 正式班覆写」，待回读；导入守卫 2026-12-03 Doctor 批后已加，未参与实施的 subagent 复验 PASS）
 **优先级**: 🟠 高
 **触发**: 2026-12-03 21:16 PT，CC 并入 ERR-20261124-002 后为比对两处 `_no_path` 正则，执行 `python3 -c "import narrative_score, build_risk_daily"`。
 **硬证据**: 该命令输出整份构建日志（「✅ 写出 risk_snapshot.json + risk-daily.html」「读数库: 新写一次 · 累计 67 次构建」「边际变化（重做口径）… 留存 新增一条」）；FRED、Tushare 被沙箱拦下，综合分由 09:10 正式班的 46.9 变为区间 45–74.6，缺股票供给、股权溢价、科创估值·PEG。21:14 后改动：`ai_tech_alarm_tab.html`、`dashboard/risk-daily.html`、`data/{latest-envelope,narrative_snapshot,narrative_digestion,risk_snapshot}.json`、`data/redesign_history.jsonl`、`data/envelopes/2026-12-03.envelope.json`、`Database/风险日报数据库/risk_daily.db`（含自动生成的 `_bak/risk_daily.db.bak_2026-12-04_当日首次写入前`）。无对外推送。
@@ -1629,7 +1629,7 @@ CANDIDATES = [
 **已做**: 事故现场整份另存 `风险日报/_bak/accidental-build_2026-12-03_2116/`；读数库用自动备份还原，sha256 前缀 `0f5548b8f2bfc5c0` 与复验员事前所记原库一致；留存历史删去唯一一行 `generated 2026-12-04 13:16（北京）`，剩 17 行、末行为 01:10 正式班；当日首次写入备份移入现场目录，使下次首写照常生成。
 **未还原**: 上列 6 个输出文件与叙事快照无事前副本（12-03 当日数据未提交 git），仍为事故版；下一次 09:00 PT 正式班会覆写除 `envelopes/2026-12-03.envelope.json` 外的全部。
 **影响面**: 本机页面与快照在下次正式班前显示降级读数；剑酒 `collect.py` 若在此期间手动运行会取到降级快照。
-**建议修法**: 构建器加 `__main__` 守卫或把副作用收进 `main()`（改构建入口，归 Doctor 批）；测试与核对一律只读源码文本（如 `test_redesign` 的 `SRC`），不导入构建器。
+**修复**: `build_risk_daily.py` 第 13–19 行加导入守卫：非 `__main__` 且 `RISK_DAILY_ALLOW_IMPORT` 不为 `1` 时抛 ImportError（守卫前只有文档字符串与标准库 import）；新增 `test_import_guard.py` 6 条，跑截短副本不碰真构建器，去掉守卫的变异 4 条失败、守卫前加项目模块导入的变异 1 条失败；全套 34 个测试文件 exit 0；线上班与 ops e2e 均以脚本运行不受影响。残留：设开关后导入、或 `runpy.run_path(..., run_name="__main__")` 仍会整份构建（有意保留）。测试与核对仍应只读源码文本。
 **预防门禁**: 导入任何项目脚本前先 grep 有没有 `__main__` 守卫；没有的只读文本，不导入。
 **来源**: CC 本场自查自报，2026-12-03。
 
