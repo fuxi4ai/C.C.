@@ -38,6 +38,6 @@ description: 由九儿扫小鲍课件→四维入recap.db：dim1/dim2全自动�
 4. **打标**：入库记录尽量带 `source="小鲍复盘课件"`、`confidence="P2"`、`kejian_date`（表无列则记日志）。
 5. **校验（含落库前自检 · fail-fast）**：核行数变化与非空；读不出/格式怪的跳过并记。放回前对 /tmp 副本**今日行**跑断言 SQL：repr 非 NULL 必 0-1 实数；min/max/repr 非 NULL 必 ∈[0,1] 且 min≤repr≤max；stance/conf 词表违例=0；conf=low 行数值列全 NULL；dim2 涨跌停列非 NULL 必 INTEGER；**今日 industry_signals 行 viewpoint_owner 非 NULL（ERR-20260907-001 门禁 · 2026-11-04 挂单批）**；断言不过 → 当场修/留空、证据进日志后再放回。
 5.5 **标已处理（去重收尾·必跑）**：本次 `to_process` 课件入库完成后，跑 `cd Projects/Financial/烛照九阴 && python3 tools/dedup_kejian.py record --all-new`（写 `processed_kejian` 到 /tmp 副本，随放回一起回真库），下次 scan 即跳过。
-6. **日志**：`~/Documents/Claude/brain/agents/烛阴/logs/{今天YYYY-MM-DD}-课件入库.md`：新增 N 课件、入库 M 条（落到哪些表，**含 dim3/dim4 各几条**）、几条进待人工复核、放回是否成功（integrity/行数）、跳过/异常；无新增则一行"今日无新课件"。同日二次触发追加复核段、不覆盖。
+6. **日志**：`~/Documents/Claude/brain/agents/烛阴/logs/{今天YYYY-MM-DD}-课件入库.md`：新增 N 课件、入库 M 条（落到哪些表，**含 dim3/dim4 各几条**）——**M 与逐表明细不得手填**：放回前跑 `python3 tools/db_row_delta.py --before $REAL_DB --after /tmp 副本`（烛照九阴项目根），把输出的 Markdown 表与 `TOTAL_ADDED=` 行原样贴进日志，M＝该值；退出码 2（有表减少）按「只增不减」不过处理、不放回（ERR-20261117-005 · 2026-12-04 Doctor 裁「改入库 SKILL 根治」）、几条进待人工复核、放回是否成功（integrity/行数）、跳过/异常；无新增则一行"今日无新课件"。同日二次触发追加复核段、不覆盖。
 
 约束：只读 Raw-Recap、只写 `Database/烛照九阴/recap.db`（**经 /tmp 副本往返**，落盘归位铁律）；**绝不编造**（缺标缺）；库不可达则只 staged 交回、不假装入库；**不在 sandbox 跑 git 写命令**，要提交把命令贴进日志。本班安静运行、别打扰哥哥。
