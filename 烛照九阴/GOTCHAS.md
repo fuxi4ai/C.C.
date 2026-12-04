@@ -1049,7 +1049,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **自陈足迹**: 真目录只做了 sha、diff 和三测试的只读运行（-B），代码 sha 始终是 fba99fef4eaf80ca；未跑 git、未删文件；mnt 下只写了本段、本条状态行和 TODO 一行子项；临时物在 `$HOME/r5`（mnt 外，可清）。
 
 ## [ERR-20261116-001] 日报「小鲍总仓位」栏把入库闸门的说明文字当仓位显示——课件近期不给总仓位成数
-**状态**: 🔄 已修待验（2026-12-03 独立复验 PASS · `gen_daily_report.py` `xb_band_text()` 遇「闸」开头改显「课件未给成数（截至 日期）」；`--no-side-effects` 实跑 12-02 成品显「小鲍总仓位：课件未给成数（截至 2026-12-02）」；`tests/test_gai_2026_12_03.py` Q22 三例 OK、备份版三例全红；功能验收归 Doctor）（原：⚠️ 已知风险（首次登记；未修，是否改归 Doctor））
+**状态**: ✅ 已修复（2026-12-04 Doctor 问答板 1E 功能验收通过 · 依据：12-03 独立复验 PASS 与 12-03 生产成品实况：12-03 日报显「小鲍总仓位：课件未给成数（截至 2026-12-03）」）（原：🔄 已修待验（2026-12-03 独立复验 PASS · `gen_daily_report.py` `xb_band_text()` 遇「闸」开头改显「课件未给成数（截至 日期）」；`--no-side-effects` 实跑 12-02 成品显「小鲍总仓位：课件未给成数（截至 2026-12-02）」；`tests/test_gai_2026_12_03.py` Q22 三例 OK、备份版三例全红；功能验收归 Doctor）（原：⚠️ 已知风险（首次登记；未修，是否改归 Doctor）））
 **优先级**: 🟡 中
 **触发场景**: 2026-11-16 CC 做「锚定-跟随流派」与日报的对位，只读核日报的仓位栏。
 **硬证据/最小复现**: `AI4ME/烛照九阴-outputs/烛照九阴日报_20261116.html` 里 `xb-band` 的内容是「小鲍总仓位：闸①：原文无任何0-1实数总仓位成数·亦无「降仓/控仓」等仓位定性语→position_repr=NULL；闸②：……」，是 340 个字符的入库审核说明。`tools/gen_daily_report.py` 取 `dim4_trade_plan` 最近一条非空 `position_band` 原样渲染（取数在 L1064 附近，渲染在 L3890、L3960 附近）。只读查库：214 条非空 `position_band` 中 26 条以「闸」开头；最近 5 个课件日（2026-11-10 至 11-16）都是这类说明。
@@ -1099,7 +1099,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 
 ## [ERR-20261117-003] 日报两处与日期有关的已知限制：`--date` 回补时美股锚不按日期截断；交易日历没有未来日期
 
-**状态**: 🔄 已修待验（①独立复验 PASS：`gen_daily_report.py:789-791` 美股锚取数加 `trade_date < data_day`（两边同为 YYYYMMDD），Q24 源码断言 OK、备份版红；只有源码级断言，未做回补日行为重放。② 未做：理由——风险日报 `fetch_erp_atom.py:169`、`redesign_step.py:89`、`build_risk_daily.py:321` 以 `MAX(cal_date)` 判「日历覆盖到当日」，`redesign_step` 注明日历只到行情库班最后一次运行那天；复验核为部分成立：这些读者用它判覆盖、不判数据新鲜度，补入准确的未来日历本身不致误判，但会改其设计前提，且假期未公布前的未来 is_open 会被当真；须连带核读者，归 Doctor）（原：⚠️ 已知风险（子代理读代码并实跑发现；CC 回原件核对了第一处的代码位置））
+**状态**: 📌 常驻（2026-12-04 Doctor 问答板 6A 裁定：① 美股锚按日期截断已修，独立复验 PASS，视同 ✅；② 交易日历不补未来日期，记为使用纪律——节假日安排公布前未来日期的开市标记不可靠，读最大日期的几处本意是判断日历是否覆盖到当日 · 90 天复核 2027-03-04）（原：🔄 已修待验（①独立复验 PASS：`gen_daily_report.py:789-791` 美股锚取数加 `trade_date < data_day`（两边同为 YYYYMMDD），Q24 源码断言 OK、备份版红；只有源码级断言，未做回补日行为重放。② 未做：理由——风险日报 `fetch_erp_atom.py:169`、`redesign_step.py:89`、`build_risk_daily.py:321` 以 `MAX(cal_date)` 判「日历覆盖到当日」，`redesign_step` 注明日历只到行情库班最后一次运行那天；复验核为部分成立：这些读者用它判覆盖、不判数据新鲜度，补入准确的未来日历本身不致误判，但会改其设计前提，且假期未公布前的未来 is_open 会被当真；须连带核读者，归 Doctor）（原：⚠️ 已知风险（子代理读代码并实跑发现；CC 回原件核对了第一处的代码位置）））
 **优先级**: 🟢 低
 **触发场景**: 同上，R5 的验证。
 **硬证据/最小复现**: ① 用 `--date` 生成 2026-06-17、2026-09-14、2026-11-16 三个数据日，商业航天的同向锚 20 日超额三次都是 +18.8%。原件 L630–634 取的是库里该锚最新的 20 个交易日，不看数据日。② 行情库 `trade_cal` 最大日期就是当天（查时为 20261117），没有未来的行。
@@ -1203,7 +1203,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 
 
 ## [ERR-20261202-001] `us_anchor_daily.close_adj` 的复权基准不连续：除息前几日是复权价，更早的行是未复权价
-**状态**: 🔄 已修待验（2026-12-03 独立复验 PASS，只核代码未取数 · `scripts/fetch_us_anchor.py` `FULL_HISTORY_START=2025-01-01`（库只读核：表内最早行 20250102），yahoo/yfinance/stooq/tushare 链一律从 min(--from, 起点) 拉到 --to 后 INSERT OR REPLACE 整段覆盖，回看 10 日保首日 pct；stockanalysis 单日路不变；Q26 两例 OK、备份版报错；限：stockanalysis 路写的未复权单日价仍会暂混基准，至下次全量路覆盖；功能验收归 Doctor）（原：⚠️ 已知风险（2026-12-02 只读审计登记，代码与数据未动））
+**状态**: 🔄 已修待 Doctor 功能验收（2026-12-04 回读，实读：问答板 3A 原拟手动重取，核得已无必要——美股收盘班 `mac_us_close_backfill.py` 每班调用本脚本，12-03 14:00 PT 那班已按新代码从 2025-01-01 整段重取，日志 `logs/mac_usclose_20261203.log` 第 7 行「全历史重取起点 2025-01-01」、19 只各 482 行（yahoo）；只读回读 market_data.db：us_anchor_daily 9158 行、19 只、20250102–20261203，updated_at 全部为 2026-12-03、source 全部为 yahoo，AAPL/GS/LMT/SPY/QQQ/NVDA 逐日 pct_chg 与 close_adj 推算差 >0.05pp 的 0 处（注：pct_chg 由同一 close_adj 算出，此项只证内部自洽；全表同源同批写入即复权基准统一）。未与外部报价逐点对拍）（原：🔄 已修待验（2026-12-03 独立复验 PASS，只核代码未取数 · `scripts/fetch_us_anchor.py` `FULL_HISTORY_START=2025-01-01`（库只读核：表内最早行 20250102），yahoo/yfinance/stooq/tushare 链一律从 min(--from, 起点) 拉到 --to 后 INSERT OR REPLACE 整段覆盖，回看 10 日保首日 pct；stockanalysis 单日路不变；Q26 两例 OK、备份版报错；限：stockanalysis 路写的未复权单日价仍会暂混基准，至下次全量路覆盖；功能验收归 Doctor）（原：⚠️ 已知风险（2026-12-02 只读审计登记，代码与数据未动）））
 **优先级**: 🟡 中
 **触发场景**: 2026-12-02 Code 标签会话做两库重叠序列对拍（EAL `attribution.db` 的 `prices_daily` 未复权收盘，对 `market_data.db` 的 `us_anchor_daily.close_adj`），2026-07-10 以来各 101 个交易日全量比对。
 **硬证据/最小复现**: 只读查库（`mode=ro`）。SPY：09-10 为 757.83、09-11 为 764.29，与未复权收盘相等；09-14、09-15、09-16、09-17 为 758.9952、755.5139、752.1822、760.7110，比未复权收盘（760.88、757.39、754.05、762.60）各低约 1.88；09-18 起又相等（761.69）。同样的形态：QQQ 在 09-16、09-17、09-18 三日低约 0.73；NVDA 在 09-08、09-09 两日低约 0.25。其余日期差值为 0。这几行的 `updated_at` 分别是 09-21 至 09-23，晚于各自交易日约一周。
@@ -1214,7 +1214,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **来源**: 2026-12-02 Code 标签会话；未参与撰写的核验者先指出对拍基线不成立，会话全量对拍后发现。
 
 ## [NOTE-20261202-002] 日报两个固定槽位读的是早已停更的输入，页面上看不出过期
-**状态**: 🔄 已修待验（2026-12-03 独立复验 PASS · `scripts/integration_slots.py` 宏观槽最新发布距数据日 >14 天显「上游已停更（最新 日期）」、as_of 填最新发布日；星空槽产物早于数据日 ≥7 天加过期提示；Q27 五例 OK、备份版 3 例红；`--no-side-effects` 实跑 12-02 成品显「as_of 2026-09-04 上游已停更（最新 2026-09-04）」「渲染产物已过期（2026-11-04，早于数据日 28 天）」；阈值与显示归 Doctor 验收）（原：⚠️ 已知风险（只读审计发现，代码未动））
+**状态**: ✅ 已修复（2026-12-04 Doctor 问答板 1F 功能验收通过 · 依据：12-03 独立复验 PASS 与 12-03 生产成品实况：12-03 日报显「宏观惊奇 as_of 2026-09-04 上游已停更」「渲染产物已过期（早于数据日 28 天）」）（原：🔄 已修待验（2026-12-03 独立复验 PASS · `scripts/integration_slots.py` 宏观槽最新发布距数据日 >14 天显「上游已停更（最新 日期）」、as_of 填最新发布日；星空槽产物早于数据日 ≥7 天加过期提示；Q27 五例 OK、备份版 3 例红；`--no-side-effects` 实跑 12-02 成品显「as_of 2026-09-04 上游已停更（最新 2026-09-04）」「渲染产物已过期（2026-11-04，早于数据日 28 天）」；阈值与显示归 Doctor 验收）（原：⚠️ 已知风险（只读审计发现，代码未动）））
 **触发/硬证据**: 2026-12-02 只读核对（未参与实施的子任务查证，C.C. 抽核行号）。① EAL 宏观槽位：`scripts/integration_slots.py:72–126` 读 EAL 的宏观发布表，该表最新发布日是 2026-09-04；12-02 成品显示「EAL · 宏观惊奇 as_of 2026-12-02 无 … DB 最新发布 2026-09-04」，`as_of` 填的是当日。② 渊图星空槽位：`integration_slots.py:43,130–155` 读 `Projects/星空/render-archive/yuantu-starry-skies-v3-full-inlined.html`，该文件修改时间 2026-11-04 22:33 PST，内含信号的最晚出现日是 2026-10-16；调用链 `tools/gen_daily_report.py:1362–1371`、渲染 `:2436–2444`。12-02 成品显示「渲染产物（2026-11-05）内无 signal_emerged_at=2026-12-02 的信号节点」。
 **根因**: 两个槽位都按「当日有没有新条目」取数，上游停更时结果恒为「无」，与「当日确实没有」无法区分；`as_of` 取运行日而不是数据截止日。
 **影响面**: 日报「隔日关注」固定槽位。读者会把「无」理解成当日无事件，而实际是上游三个月（宏观）或一个多月（星空）没有更新。
@@ -1230,3 +1230,35 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **建议修法**: 锁目录里记进程号与时间，抢锁时发现持有者进程已不在且锁龄超过阈值即回收；或超时先发终止信号、留几秒再强杀。取哪种待定。
 **预防门禁**: 首班回读与日常回读都看锁目录是否残留；整班 FAIL 且日志有「公共写锁被占用」时先查锁的 owner 文件与修改时间，不直接删。
 **来源**: 2026-12-02 Code 标签会话，未参与实施的复验者指出；`Projects/Financial/Event-Attribution-Ledger/records/写者收敛与库职责划分-执行方案-2026-12-02.md` 第七节。
+
+## [ERR-20261203-001] `dedup_kejian.py` 找不到 Raw-Recap 目录时静默当成「零个课件」：`record --all-new` 报记录 0 个仍 exit 0；`prune --apply` 会把全部登记当陈旧记录删掉
+**状态**: ✅ 已修复（2026-12-04 未参与实施的独立复验 PASS · 新测 5/5 exit 0、改前版本 4 项 FAIL（prune 实删 3 行复现）；全套 229 OK；生产只读 scan 328 个课件 rc 0；读码 scan/record --all-new/prune 均先 _require_raw_dir，prune --apply 全删闸 exit 3）（原：🔄 已修待验（2026-12-04 CC 按建议修法实施：`tools/dedup_kejian.py` 新增 `_require_raw_dir()`，scan/record/prune 遇 Raw-Recap 目录缺失或不是目录即报错、打印解析到的路径并 exit 2；prune --apply 待删＝全部登记时拒绝执行 exit 3、不写库；目录存在但为空照常报 0、exit 0。新测 `tests/test_dedup_kejian_rawdir.py` 5 项 OK（临时根＋子进程跑真脚本、库 sha256 前后相同），改前版本跑 4 项失败；烛照全套 229 项 OK；生产只读 scan 实跑 328 个课件、待处理 0、rc 0。备份 `tools/_bak/dedup_kejian.py.bak_2026-12-04_rawdir-failfast`。待未参与实施者独立复验）（原：🔄 待修复（2026-12-03 句芒审核班登记 · 代码未动 · 库无损）））
+**优先级**: 🟡 中（`prune --apply` 那一支一旦在错的根下跑，会清空 processed_kejian 去重表）
+**触发场景**: 2026-12-03 17:0x UTC 九儿课件入库班。设 `ZZJY_DATABASE_ROOT=/tmp/dbroot`（只放了 recap.db 副本）后跑 `dedup_kejian.py record --all-new`，脚本去 `/tmp/dbroot/烛照九阴/Raw-Recap` 找课件，目录不存在，输出「已记录 0 个」、exit 0。九儿临时软链 Raw-Recap 后重跑才记录成功（见 `agents/烛阴/logs/2026-12-03-课件入库.md`「坑记一笔」）。
+**硬证据/最小复现**: 读码（句芒实读）：`tools/dedup_kejian.py:56` `files = sorted(...) if RAW_DIR.exists() else []`——目录不存在时与「目录为空」同一结果；`record` 走 `scan()["to_process"]`，空表 → 返回 0。`:102` `prune()` 同款 `existing = {...} if RAW_DIR.exists() else set()` → 全部登记都算「文件已不在」；默认 dry-run 只打印，`--apply` 实删（`:116–118` `DELETE FROM processed_kejian WHERE filename=?`）。prune 这一支本班未实跑，属读码推断。
+**根因**: 把「输入目录缺失」和「输入目录为空」合成一个分支，没有 fail-fast。`ZZJY_DATABASE_ROOT` 指向只装了库副本的临时根时（课件班 /tmp 往返的标准做法），两者必然分家。
+**影响面**: ① record：当班新课件漏登记 → 下一班会被当新课件重复入库（ERR-20260826-001 同日重复入库族的另一入口）；九儿本班已发现并补救，库里 processed_kejian 328 行、filename/hash 各不重、新行 hash 与磁盘一致（句芒实读）。② prune --apply：可清空去重表。③ scan：报「共 0 个课件」，看起来像正常。
+**建议修法**: `RAW_DIR` 不存在（或不是目录）时 scan/record/prune 一律报错退出非 0，并打印实际解析到的路径；prune 另加「待删条数 = 全部登记」时拒绝执行的闸。属工具改动，交 Doctor 批后由入库线实施。
+**预防门禁**: 负向测试：在只含 recap.db 的临时根下跑 `scan`、`record --all-new`、`prune --apply`，三者都须非 0 退出且库零写入。
+**来源**: 九儿 2026-12-03 课件入库日志自述；句芒审核班读码确认（未参与实施）。同族：ERR-20260826-001（同日重复入库）。
+
+## [ERR-20261203-002] 云端 Cowork VM 的 `TMPDIR` 指向已满的 `/sessions` 盘：日报「回调级别读数」两分支都报 `database or disk is full` 降级成「级别读数不可用」
+**状态**: 🔄 待修复（2026-12-03 烛阴行情日报班实撞 · 本班已用 `TMPDIR=/tmp SQLITE_TMPDIR=/tmp` 重渲绕过，代码与班 prompt 未改）
+**优先级**: 🟡 中（降级可见、不编数，但每班都可能撞；其他做大 GROUP BY / 排序的 SQLite 读者同样会撞）
+**触发/硬证据（实跑）**: device_bash 环境 `TMPDIR=/sessions/<会话>/tmp`；`df -h $HOME` → `/dev/nvme0n1 9.8G 9.3G 25M 100% /sessions`（`/sessions` 下 1000+ 会话目录共用），而 `/tmp` 在根盘 3.3G 可用。`tools/gen_daily_report.py` 首跑 stderr：`[grade_section] 级别读数降级(两分支均败): --update rc=1 … from stock_daily where trade_date between ? and ? group by ts_code': database or disk is full | --json rc=1 …同`。同环境加 `TMPDIR=/tmp SQLITE_TMPDIR=/tmp` 重跑 → 无降级行，成品显「L3(慢磨型)」，`级别读数不可用` 计数 0。
+**根因**: 剑酒青丘 `adjustment_grade.py` 对 stock_daily 做全表 GROUP BY，SQLite 临时排序文件落 `$TMPDIR`；VM 默认 TMPDIR 所在盘已满。属运行环境问题，非代码逻辑错。
+**影响面**: 当班日报温度卡的级别读数（降级为灰字占位）；同环境下凡大查询溢出到临时文件的脚本（emotion/closure/winrate 等本班 rc=0 未受影响，未逐一核其临时文件用量）。
+**建议修法**: ① 班 prompt 运行环境前置加一行 `export TMPDIR=/tmp SQLITE_TMPDIR=/tmp`（推荐，改 prompt 走 Doctor）；或 ② grade_section 子进程显式传 `SQLITE_TMPDIR`。
+**预防门禁**: 日报生成后 grep 成品 `级别读数不可用`，>0 即查 `df -h $TMPDIR` 后重渲。
+**来源**: brain/agents/烛阴/logs/2026-12-03-行情拉取与日报.md
+
+## [NOTE-20261203-001] 板块别名表里「算力」「AI算力」同时挂在光模块和 AI 算力两个板块下，兑现引擎按先到先得落到光模块
+**状态**: ⚠️ 已知风险（是否有意为之未核；未改引擎与别名表）
+**优先级**: 🟡 中（影响信号锚定到哪个板块，进而影响兑现判定用的行情）
+**触发场景**: 2026-12-03 日报三栏改版，给渊图新入图节点配板块时，「xAI 2026年算力部署规模」「字节东南亚智算中心」等被映射到光模块。
+**硬证据/最小复现**: `recap.db` 的 `sector_alias`：`光模块/CPO` 行别名含「AI算力,算力」，`AI算力` 行别名也含「AI算力,算力」（实读）。`tools/closure_engine.py` 的 `load_alias` 按别名长度降序排，同长度保持读表顺序，`map_theme` 取第一个命中，光模块行在前。实测库内：渊图买入信号里产业链名含「算力」的 5 条全部锚在光模块；课件信号关键词含「算力」的 81 条里 55 条锚在光模块、13 条锚在 AI 算力。
+**根因**: 同一别名登记在两个板块下，匹配函数没有平手规则，结果取决于读表顺序。
+**影响面**: 兑现引擎对这些信号用的是光模块 ETF 的超额来判兑现；两个板块走势分化时判定会偏。历史兑现记录、BT-28 的板块归属都带着这个口径。日报三栏新卡在展示侧另加了平手规则（取名称里含该词的板块），与引擎口径不一致。
+**建议修法**: 由 Doctor 定「算力」归哪个板块；定后在别名表里只留一处，或给 `map_theme` 加明确的平手规则，并重跑兑现引擎看锚定变化清单。
+**预防门禁**: `load_alias` 加自检：同一别名映射到两个不同板块时打印清单（或拒绝运行）。
+**来源**: CC 2026-12-03 三栏改版实施中实读实测。
