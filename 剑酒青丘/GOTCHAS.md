@@ -405,7 +405,7 @@ project: 剑酒青丘
 
 
 ### [NOTE-20261204-004] 事件因子两个页面测试跑成时会覆盖已验收输出里的 `browser_checks.json`
-**状态**: ⚠️ 已知风险（2026-12-04 登记；未改测试脚本）
+**状态**: ✅ 已修复（2026-12-04 Doctor 令修 · 未参与实施的独立复验三轮、末轮 PASS_WITH_LIMITS 落签：126 次拒绝用例全部 exit 2 且错误码相符，三份输入与三份输出 289 个文件前后一致，本轮无新增可触发的实错；限：①浏览器跑完并写出新文件的成功路径未实跑；②`outputs/` 下三份目录以外的位置与三份封存输入目录不拦；③同一目录经另一挂载点暴露时设备号不同、不被识别（未实跑）；④三份目录因无权限不可见时守卫按不存在跳过；⑤stat 异常时退出码为 1 而非 2）：`test_report.cjs`、`test_enrich_report.cjs` 改为写到命令行指定的新路径，不带路径、目标已存在、目标落在三份已验收事件因子输出目录任一之内均在启动浏览器前 exit 2，写入用独占创建；两脚本已进继任登记（共 7 项，登记 sha `7a013933…`）。首轮独立复验 PASS_WITH_LIMITS 并查出实错：守卫按字节比路径，大小写不同的新文件名可绕过、往已验收目录新增文件（覆盖始终被拒），且只拦本层目录；补修为规范路径比较后，定向复核又查出数据卷别名路径 `/System/Volumes/Data/Users/…` 仍可绕过（同根第二次）；已换法为逐级比较目录的设备号与 inode、覆盖三份目录。自验：`test_ui_output_guard.py` 普通与 -O 各 43/43（含四种大小写变体、数据卷别名、`..`、相对路径、跨层；测试内拦截浏览器启动），`test_rebind.py` 19/19（含页面脚本篡改后真实 CLI 拒绝），三份已验收目录字节与修改时间不变；三层 verify/as_of 与其余四组测试复跑通过。限：浏览器跑完并写出新文件的成功路径在沙箱内起不了 Chrome，未实跑；`outputs/` 下三份目录以外的位置不拦。（原：⚠️ 已知风险（2026-12-04 登记；未改测试脚本））
 **优先级**: 🟡 中
 **触发**: 2026-12-04 冻结链专场跑 `tools/event_factors/` 下全部测试。
 **硬证据/最小复现**: `test_report.cjs:31`、`test_enrich_report.cjs:39` 用 `fs.writeFileSync(root+'/browser_checks.json', …)` 直接写进 `outputs/event_factor_intake_20261113/`、`outputs/event_factor_enrichment_20261113/`，没有「已存在则拒绝」的判断；`test_transmission_report.cjs:53` 有 `FROZEN_UI_OUTPUT_EXISTS` 守卫（实读）。本场三次运行都在 Chrome 启动处失败（沙箱内 `Failed to create a ProcessSingleton`），事后核对三个输出目录与改前副本逐文件一致，未被写动。
@@ -416,7 +416,7 @@ project: 剑酒青丘
 **来源**: CC 2026-12-04 冻结链专场实跑实读。
 
 ### [NOTE-20261204-005] 事件因子三个交付核验脚本未接入继任登记，继任后先报代码绑定
-**状态**: ⚠️ 已知风险（2026-12-04 登记；未改脚本，Doctor 已裁交付核验脚本不在冻结链专场范围）
+**状态**: 📌 常驻（Doctor 2026-12-04 裁「标为历史核验」：三个脚本是 2026-11-13 交付时点的核验，保留原字节、不再运行，不作为现行通过依据；依据——冻结链自身的 `verify`、`as_of` 与各 `test_*.py` 不受影响，本场与独立复验均实跑通过；说明已写入项目 `tools/event_factors/README.md`「保护文件继任登记」一节 · 90 天复核 2027-03-04）（原：⚠️ 已知风险（2026-12-04 登记；未改脚本，Doctor 已裁交付核验脚本不在冻结链专场范围））
 **优先级**: 🟢 低
 **触发**: 2026-12-04 冻结链专场独立复验在隔离副本实跑。
 **硬证据/最小复现**: `verify_transmission.py --check-only` 报 `FINAL_CODE_BINDING`（exit 2）、`verify_enrichment.py` 报 `OUTPUT_CODE_BINDING`（exit 2）、`verify_delivery.py` 报 `TEST_CODE_BINDING`（未捕获异常，exit 1）。专场前把原版 `collect.py` 放回隔离副本时，前两者报的是 `VERIFICATION_DRIFT:current_documents_sha256` 与 `PRD_STATUS`，第三者报风险日报旧路径 `FileNotFoundError`（实施者实跑）。
