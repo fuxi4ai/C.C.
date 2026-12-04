@@ -123,7 +123,7 @@ project: 司南
 **来源**: 2026-11-05 五维审计（审计员 D 发现 · 独立复核 ① 第 15 项确认非本批回归）。
 
 ## [ERR-20261130-001] 巡检班「云端任务体检」判据对平台挂起失明：device_absent 挂起时 enabled 被置 false，四条判据全部绕过
-**状态**: 🔄 待修复（判据改法待 Doctor 裁；巡检班 prompt 改动走 Doctor 终端 SHA 往返）
+**状态**: 🔄 改法已出、待 Doctor 应用到线上班（2026-12-04 Doctor 问答板 12A：取甲＋乙并加绑定检查——判据 (a) 改为「suspension_reason 或 ended_reason 非空，不论 enabled」；新增「enabled、挂了 Mac 文件夹而 bound_device_uuid 为空＝绑定丢失（G-X311）」，返回无该字段时跳过并记 binding_check=unavailable；新增 3b「enabled=false 且两个原因都空＝主动停用不报」。线上现文 `trig_011UyLtY1qyiTT1YbdJ5Q6Hz` updated_at 2026-12-01T01:49:45Z、6180 字、sha256 90b99d4a1490…，新文 6705 字、sha256 8c1a2c3c14a0…，两份全文在 `~/Documents/Claude/临时文件/scheduler-weekly-audit_prompt_{live,new}_2026-12-04.md`。新判据对当前 19 班试算 0 误报，对 device_absent 与丢绑定两个负向样例均命中。应用后由 CC 用 RemoteTrigger get 回读 sha 相符，再待首个周班（周日 20:00 PT）回读 `_cloud_trigger_health.json` 带 binding_check 字段）（原：🔄 待修复（判据改法待 Doctor 裁；巡检班 prompt 改动走 Doctor 终端 SHA 往返））
 **优先级**: 🟡 中
 **触发场景**: 2026-11-30 换机后核查：28 个云端班次中 19 个处于 `enabled=false` ＋ `suspension_reason=device_absent`（平台到点找不到绑定设备即停用，各班 `updated_at` 与排期时刻吻合），最早自 11-28 起停摆；巡检班 `Scheduler weekly audit` 自身也在其列。
 **硬证据/最小复现**: ① `list_triggers` 实读 19 班字段：`enabled=false`、`suspension_reason="device_absent"`、`last_run.status=ROUTINE_RUN_STATUS_SUCCEEDED`；② 云端巡检班 prompt「0. 云端任务体检」第 2 步四条判据：(a) `enabled=true` 且 `suspension_reason` 非空；(b) `last_run.status` 非 SUCCEEDED；(c) `enabled=true`、日频/周频且 `last_fired_at` 缺失或超 8 天；(d) `enabled=true` 且 `next_run_at` 早于当前 1 小时以上——(a)(c)(d) 均以 `enabled=true` 为前提，(b) 因 last_run 均为 SUCCEEDED 不命中；③ `list_triggers` 工具说明：`suspension_reason` 非空＝平台暂挂，`suspension_reason` 与 `ended_reason` 都空才是用户手动停用。
@@ -135,7 +135,7 @@ project: 司南
 **来源**: logs/2026-11-30-换机后云端班次重绑与启用.md（`list_triggers` 实读 ＋ 云端巡检班 prompt 实读）。
 
 ## [ERR-20261130-002] 换机后新旧 Mac 同名：「Require …」开关显示开启却仍绑旧机；关开重绑会清空班次 folders
-**状态**: ⚠️ 已知风险（平台行为，非本仓可修；处置流程见下）
+**状态**: 📌 常驻（2026-12-04 未参与实施的审核者核为平台行为：平台按设备 ID 绑定、开关只显示机器名，重绑时 folders 未必沿用，本仓改不了（本条「根因」节）；处置流程已写明（换机后逐班关开开关、当场核 folders、以 `list_triggers` 与首班实际产出验收）；本次换机波及的班次已恢复：同文件 ERR-20261201-001 状态 ✅（四个发布班补挂后运行实读），`brain-dream-daily` 已绑设备，`permanent/_dream_state.json` 的 last_run 为 2026-12-03T12:43:46Z · 90 天复核 2027-03-04）（原：⚠️ 已知风险（平台行为，非本仓可修；处置流程见下））
 **优先级**: 🟡 中
 **触发场景**: 2026-11-30 换机（新旧机同名「月兔的MacBook Air」、本地主机名同为 `yuetudeMacBook-Air`）。开关显示开启，Run now 却报「没有需要的机器」；Doctor 在新机 app 关开开关后绑定生效，但班次 `folders` 被清空。
 **硬证据**: ① `list_triggers` 实读：15:42–15:46Z 重绑的 9 班中 7 班变为 `folders_state=FOLDERS_STATE_NONE`、`folders=[]`（另 2 班保留）；12-01 01:36–01:50Z 第二轮重绑后 risk-daily-publish-eal 由 PRESENT 变 NONE，Longyu equity thesis weekly、Xboard daily repush 亦为 NONE，Refresh risk daily 仍 NONE，Baize weekly report 丢失 `Documents/Claude/Artifacts` 一项；② 重绑后 11-30 17:00–18:05Z 触发的班次 brain 下无任何产出（含课件入库班必写的日志）；③ 历史回执「prompt re-signed by 月兔的MacBook Air」与旧机 `host = yuetudeMacBook-Air.local`，新旧同名可证。

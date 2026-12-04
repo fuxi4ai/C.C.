@@ -2,7 +2,7 @@
 title: 烛照九阴 · GOTCHAS（已知坑）
 tags: [烛照九阴, gotchas]
 created: 2026-07-19
-updated: 2026-11-19
+updated: 2026-12-03
 status: active
 type: resource
 project: 烛照九阴
@@ -1243,7 +1243,7 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **来源**: 九儿 2026-12-03 课件入库日志自述；句芒审核班读码确认（未参与实施）。同族：ERR-20260826-001（同日重复入库）。
 
 ## [ERR-20261203-002] 云端 Cowork VM 的 `TMPDIR` 指向已满的 `/sessions` 盘：日报「回调级别读数」两分支都报 `database or disk is full` 降级成「级别读数不可用」
-**状态**: 🔄 已修待验（2026-12-04 Doctor 问答板 4A/5A · `tools/gen_daily_report.py` 新增 `_sqlite_tmpdir_env` 与 `SQLITE_TMP_MIN_FREE`=512MiB，grade_section 起级别读数子进程前调用：未设 SQLITE_TMPDIR、TMPDIR 所在盘剩余 <512MiB 且 /tmp 可写时给子进程加 `SQLITE_TMPDIR=/tmp` 并打一行 stderr，否则 env 原样（默认路径仍传 None）；备份 `tools/_bak/gen_daily_report.py.bak_2026-12-04_sqlite-tmpdir`；新增 `tests/test_sqlite_tmpdir_fallback.py` 5 项（新代码 5/5 过；指向旧版 2 项兜底用例失败、3 项「行为不变」用例照过）；全套 `python3 -I -B -m unittest discover -s tests -q` 248 项 OK；班 prompt 未改 · 待未参与实施者独立复验）（原：🔄 待修复（2026-12-03 烛阴行情日报班实撞 · 本班已用 `TMPDIR=/tmp SQLITE_TMPDIR=/tmp` 重渲绕过，代码与班 prompt 未改））
+**状态**: ✅ 已修复（2026-12-04 未参与实施的独立复验 PASS · 复验实跑：diff 对备份只增 _sqlite_tmpdir_env 与 grade_section 一行调用；tests/test_sqlite_tmpdir_fallback.py 5/5 OK，GDR_PATH 指向备份 2 failures；自做 3 个变异（阈值比较取反、忽略既有 SQLITE_TMPDIR、删调用）分别 3/1/2 failures 被拦；全套 python3 -I -B -m unittest discover -s tests -q 248 项 OK exit 0。残留：只兜 grade_section 子进程、不核 /tmp 自身剩余空间；云端首班未实跑）（原：🔄 已修待验（2026-12-04 Doctor 问答板 4A/5A · `tools/gen_daily_report.py` 新增 `_sqlite_tmpdir_env` 与 `SQLITE_TMP_MIN_FREE`=512MiB，grade_section 起级别读数子进程前调用：未设 SQLITE_TMPDIR、TMPDIR 所在盘剩余 <512MiB 且 /tmp 可写时给子进程加 `SQLITE_TMPDIR=/tmp` 并打一行 stderr，否则 env 原样（默认路径仍传 None）；备份 `tools/_bak/gen_daily_report.py.bak_2026-12-04_sqlite-tmpdir`；新增 `tests/test_sqlite_tmpdir_fallback.py` 5 项（新代码 5/5 过；指向旧版 2 项兜底用例失败、3 项「行为不变」用例照过）；全套 `python3 -I -B -m unittest discover -s tests -q` 248 项 OK；班 prompt 未改 · 待未参与实施者独立复验）（原：🔄 待修复（2026-12-03 烛阴行情日报班实撞 · 本班已用 `TMPDIR=/tmp SQLITE_TMPDIR=/tmp` 重渲绕过，代码与班 prompt 未改）））
 **优先级**: 🟡 中（降级可见、不编数，但每班都可能撞；其他做大 GROUP BY / 排序的 SQLite 读者同样会撞）
 **触发/硬证据（实跑）**: device_bash 环境 `TMPDIR=/sessions/<会话>/tmp`；`df -h $HOME` → `/dev/nvme0n1 9.8G 9.3G 25M 100% /sessions`（`/sessions` 下 1000+ 会话目录共用），而 `/tmp` 在根盘 3.3G 可用。`tools/gen_daily_report.py` 首跑 stderr：`[grade_section] 级别读数降级(两分支均败): --update rc=1 … from stock_daily where trade_date between ? and ? group by ts_code': database or disk is full | --json rc=1 …同`。同环境加 `TMPDIR=/tmp SQLITE_TMPDIR=/tmp` 重跑 → 无降级行，成品显「L3(慢磨型)」，`级别读数不可用` 计数 0。
 **根因**: 剑酒青丘 `adjustment_grade.py` 对 stock_daily 做全表 GROUP BY，SQLite 临时排序文件落 `$TMPDIR`；VM 默认 TMPDIR 所在盘已满。属运行环境问题，非代码逻辑错。
@@ -1262,3 +1262,5 @@ A6 自身的 index_research.db 路径用 OUTPUT_ROOT(PROJECT_ROOT 锚)→ 读到
 **建议修法**: 由 Doctor 定「算力」归哪个板块；定后在别名表里只留一处，或给 `map_theme` 加明确的平手规则，并重跑兑现引擎看锚定变化清单。
 **预防门禁**: `load_alias` 加自检：同一别名映射到两个不同板块时打印清单（或拒绝运行）。
 **来源**: CC 2026-12-03 三栏改版实施中实读实测。
+**Doctor 裁定（2026-12-03 夜 · 选择窗）**: ①「算力」「AI算力」归 AI算力，从 `光模块/CPO` 行删掉这两个别名；② 历史兑现记录「先出变化清单再定」，看过清单再决定是否回写。**别名表与正式库截至本注均未改。**
+**变化清单（2026-12-03 夜 · 只读重算，未写库、未调 `main`）**: 行情末日 20261203，有效信号 2323 条，结果有变 74 条（`industry_signals` 69、`yuantu_buy_signals` 5）。换锚去向：AI算力 62、半导体 7、光伏 3、消费电子 1、券商/金融 1；其中兑现状态翻转 11 条（closing→dormant 4、dormant→open 4、dormant→closing 3）。清单暂存 `~/Documents/Claude/临时文件/算力别名归AI算力_锚定变化清单_2026-12-03.tsv`。**新发现**：有 12 条没有落到 AI算力——删掉光模块行的两字别名「算力」后，AI算力行的「算力」在同长度别名里排到「芯片」「光伏」等之后，关键词同时含这些词的信号被别的板块先命中。同长度平手仍取决于读表顺序，只删别名治不了根，`map_theme` 需要明确的平手规则。

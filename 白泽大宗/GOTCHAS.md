@@ -512,7 +512,7 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 **改裁（2026-12-01 · Doctor）**: Doctor 改裁「改 P2，置信度和优先级不是一个概念」。已改：`data/stocks_fundamentals.json` 两行 priority P0→P2（diff 仅 2 行，备份 `data/_bak/stocks_fundamentals.json.bak_2026-12-01_zjxc-p2`），`build_warehouse.py` 重新投影（实施方实跑 exit=0；ingest_meta 中 benefit_relations status=ok、last_success_at 00:18:37 佐证），宏观库 `benefit_relations` id 2281/2285 priority=P2、仍 48 行、integrity ok（库备份 `Database/宏观-大宗商品/_bak/business_breakdown.db.bak_2026-12-01_zjxc-p2`）。「改 P2 会退出龙鱼标的池」经查不成立：代码里没有任何地方按 priority 剔除已在池的行，`sync_longyu_universe.py` 只在新导入时要求 P0/P1；实际影响基本为零（独立核验实读）：JSON 的 priority 只经 `build_warehouse.py` 投影进 `benefit_relations.priority`，该列没有活的消费方；`cache_checker`/`weekly_database_update.py` 读的是已弃用旧表 `business_breakdown_history`（300308 为 P1，未变）与写死的 `TEST_STOCKS`，与本次改动无关。残留口径：JSON 品种级 `source` 与 `benefit_relations.commodity_source` 仍写「(P0)」，旧表 business_breakdown 两行仍 P0、history 为 P1，未在本次范围。隐患：`sync_longyu_universe.py --expand-universe` 再导入带 P0/P1 的中际旭创行会把 P2 覆盖回去。字段混用另见 NOTE-20261201-001。〔更正：本追记初稿写「经 cache_checker 改为 30 天检查、不自动更新」，未核读取对象即下结论，经独立核验指出后改正。〕
 
 ## [NOTE-20261130-001] build_warehouse ingest_meta 时间戳混用时区（云端 UTC vs 本机 PST · naive ISO）
-**状态**: ⚠️ 已知风险（2026-11-30 实撞 · 未修）
+**状态**: ✅ 已修复（2026-12-04 未参与实施的独立复验 PASS · 复验实跑：diff 对备份只改 NOW 一行；tests/test_warehouse_tz.py 3/3 OK，BW_PATH 指向备份 1 failure+2 errors（变异被拦）；全套 50 项仅既有 test_data_collection 缺 pytest 1 错；全盘 grep 读者：活读者只有 brain/.tools/dashboard-snapshot.py _parse_ts/db_freshness（其余仅注释或一次性写入脚本），临时库混 naive+带偏移+NULL 四值实跑 db_freshness 不报错、取 max 为带偏移新值；ingested_at 无读者。残留：_parse_ts 把旧 naive 值当 +08:00，与写入时区不符，属改前既有口径、不影响新值）（原：🔄 已修待验（2026-12-04 Doctor 问答板 4A/5A · `scripts/database/build_warehouse.py` L86 `NOW` 改 `_dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")`（写 `+00:00` 偏移，旧 naive 值不回改；备份 `scripts/database/_bak/build_warehouse.py.bak_2026-12-04_tz-utc`）；新增 `tests/test_warehouse_tz.py` 3 项（新代码 3/3 过，指向旧版 3/3 失败），全套 `python3 -B -m unittest discover -s tests` 50 项仅 1 项既有错误（test_data_collection 缺 pytest，改前同）；读者盘点：唯一解析 last_success_at 的是 `brain/.tools/dashboard-snapshot.py` `_parse_ts`（带偏移按偏移、naive 按 +08:00），混合值实测可比较、取 max 不报错，未改；benefit_relations.ingested_at 无读者 · 待未参与实施者独立复验）（原：⚠️ 已知风险（2026-11-30 实撞 · 未修）））
 **优先级**: 🟢 低
 **现象**: 2026-11-30 本机 Code 标签重跑 `build_warehouse.py` 后，`ingest_meta.benefit_relations.last_success_at`＝`2026-11-30T23:26:19`，同库其余源（同日稍早由定时班写）＝`2026-12-01T02:42:12`——后写的反而「更早」。
 **根因**: `build_warehouse.py` L84 `NOW = datetime.now().isoformat()` 取运行机本地时区且不带偏移；定时班运行环境为 UTC（02:42Z＝本机 PST 18:42，与库文件 mtime 吻合），本机为 America/Los_Angeles。
@@ -704,7 +704,7 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 **来源**: 2026-12-01 Doctor 指出；CC 排查初稿把 cache_checker 误认为读 JSON、计数沿用改前数，经独立核验（PASS 数据面、FAIL 文案面）后订正。
 
 ## [NOTE-20261201-002] 价格信源可信度 P→C：口径变了不能只换字母；多源混合串会被关键词抬级
-**状态**: ⚠️ 已知风险（迁移见 PRD `brain/logs/checkpoints/2026-12-01_白泽价格信源C级迁移_PRD.md`；独立复验一至五已做，Doctor 2026-12-02 答「PRD 过」验收；留存风险见文末 2026-12-02 追记）
+**状态**: ✅ 已修复（2026-12-04 Doctor 问答板 11A 裁定拆分：迁移主体按 Doctor 2026-12-02「PRD 过」验收闭环；留存风险另立 [NOTE-20261204-001] ⚠️，本条不再挂）（原：⚠️ 已知风险（迁移见 PRD `brain/logs/checkpoints/2026-12-01_白泽价格信源C级迁移_PRD.md`；独立复验一至五已做，Doctor 2026-12-02 答「PRD 过」验收；留存风险见文末 2026-12-02 追记））
 **优先级**: 🟡 中
 **触发场景**: 2026-12-01 Doctor 裁白泽价格信源可信度与渊图统一为 C0–C3（董秘问答 C1、国内券商 C2、行业数据商 C1、C3 未核实权重 0.5）。只读盘点（子代理）发现 6 处字面比较/查表点（`CRED_W.get(cred,0.8)`、焦点分档 `in ("P0","P1")`、CSV 入库 `not in ("P0","P1","P2")` 回退、crossval 校验 `TIERS`、新鲜度 `== "P0"`、渊图 C→P 回译），写入端先改会静默算错。
 **硬证据/最小复现**: ① 口径换档：董秘问答原 P0→C1、国内券商原 P1→C2、交易所价原 P1→C0、公告证据原 P1→C0——旧 P 级不能整体同数字换字母；② 多源串「中金/IDC/工信部液冷渗透目标/报告大厅」按关键词先命中「工信部」会被判 C0（实测，已改为多源取最低、旧 P 级多源保留原判断）；③「深圳证券交易所互动易平台」里的「证券」会被当成国内券商（已在匹配前剔除交易所全称）；④ 英文缩写子串误撞（ubs↔subscribe、sge↔message、cme↔acme，已改单词边界）。
@@ -716,3 +716,17 @@ build_warehouse.py 同法替换 `Path("/tmp/baize_warehouse")`。两步替换后
 **追记（2026-12-01 · 独立复验一 R3 FAIL 后修）**: 复验另实证 ⑤「核实」出现即跳过 C3 会漏判「待核实」类自媒体；⑥旧 P2 被「季报」「交易所」等关键词抬成 C0（crossval.prev 有真实例），已改「只降不升」；⑦口径明文「年报/投资者问答→C0」原被取最低档判 C1；⑧新鲜度 30 天窗口若对全部 C0 生效会把月度官方统计判缺价，已限定期货日线来源。**设计限制（已处置）**：原先 C 级输入原样采信；Doctor 同日裁定时班正文改写 C 级后，已让 C 级输入也按来源只降不升复核。认不出的等级权重改 0.5（Doctor 裁），缺等级仍 1.0。
 **追记（2026-12-02 · 独立复验三 PASS_WITH_LIMITS · 状态仍 ⚠️）**: 对复验二之后的增量（C 级只降不升复核、认不出 0.5、定时班正文改 C 级）补验，另实证四点——⑨ **正文与代码不符**：`baize-weekly-report/SKILL.md` 第 47 行让 SGE/广期所/包头所的 web 补价标 C0，第 52 行写「现货/特气 web 价 90 天」，而 `src/core/data_source.py` 对 C0 且来源含交易所名的一律 30 天（最小复现：`_fresh_window("P1","上海黄金交易所 Au99.99 现货(web)")`=90，改标 C0 后=30；写缩写「包头所」又是 90）；影响＝31–90 天龄的交易所现货 web 价会转「待核验」，当前 live store 无此类行；修法二选一属口径，待 Doctor 裁。⑩ **正文改动越界**：第 78 行个股 `cred_level` 说明改成「国内券商为 C2」，超出迁移 PRD 范围，`sync_longyu_universe.py:242` 拒收非 C0/C1，国内券商来源的扩池行自此被拒，脚本 :46 注释未同步；待 Doctor 裁。⑪ **认不出等级静默折半**：构造 `credibility="高"` 端到端，弹性分按 0.5 计且可致标的跌破门槛被剔，周报与日志无告警（构造输入，仅作行为测试）；当前真实输入四个文件缺等级与认不出均 0 行。⑫ **调用点无测试护栏**：函数层 9 个变异全杀，但调用点层 5 个变异全部存活（弹性分函数内认不出回退 0.8；`build_weekly_report._cred_c`、`data_source.load_prices`、`fetch_yuantu_prices._yt_row`、CSV 入库对 C 级不带来源复核）；建议补 5 条管线层断言。另：本条「预防门禁」行里的「遗留：正文仍填 P1/P2、认不出 0.8 未改」已被上一条追记取代，以追记为准。来源：2026-12-02 Code 标签会话派出的未参与实施的复验者；记录见 PRD「独立复验三」。
 **追记（2026-12-02 · Doctor 三裁后修 · 独立复验四、五 PASS_WITH_LIMITS · 状态仍 ⚠️）**: ⑨ 按 Doctor 裁「按代码 30 天，改正文」改了正文第 52 行，并把「包头所」改全称——复验四另实证简称「包头所」「上金所」「包交所」等 `_DAILY_SRC` 认不到、标 C0 也落 90 天，正文现提示来源栏写全称或 SGE，代码未动。⑩ Doctor 裁保留新口径，脚本注释已同步；脚本只验等级字母、不按来源复核，国内券商来源填 C1 仍会入池（既有行为，未改）。⑪ 已加告警（运行日志 `[warn]` 与周报 MD 第六节），权重未动；首版两处实错由复验四逮出并已修——涨价参考分支在判等级前先补默认 C1，缺等级不告警；无可算分标的也打「已入弹性分」。复验五再逮一处：等级为纯空白时判成「默认 C1」而实际按缺等级 1.0 计权，文案不实，已改为与回落条件同式（此处未再复验）。⑫ 已补 `CallSiteTest` 7 例，5 个调用点变异全杀。**留存风险**：`build()` 内告警的 5 个调用点变异仍无测试覆盖；HTML 看板无告警；既有测试与周报脚本在临时目录留文件。预防门禁：`tests/test_credibility_c.py::CallSiteTest`。
+## [NOTE-20261204-001] 价格信源 C 级迁移的留存风险（自 NOTE-20261201-002 拆出）
+**状态**: ⚠️ 已知风险（2026-12-04 Doctor 问答板 11A 自 NOTE-20261201-002 拆出；逐项见下，修完一项划一项，全部修完或逐项裁定后再闭）
+**优先级**: 🟢 低
+**留存项**（来源：NOTE-20261201-002 2026-12-02 两条追记与 2026-12-04 未参与实施审核者核对）:
+1. `build()` 内告警的 5 个调用点变异没有测试覆盖（`CallSiteTest` 只覆盖了另一组 5 个调用点）。
+2. HTML 看板没有告警，只有运行日志 `[warn]` 与周报 MD 第六节有。
+3. 既有测试与周报脚本在临时目录留文件，未清理。
+4. 等级为纯空白时的文案修正（复验五逮出后已改）没有再复验。
+5. 交易所简称「包头所」「上金所」「包交所」等 `_DAILY_SRC` 认不到，标 C0 也落 90 天新鲜度窗口；现靠正文提示写全称或 SGE，代码未动。
+6. 周报脚本只验等级字母、不按来源复核，国内券商来源填 C1 仍会入池（既有行为）。
+7. 缺等级仍按权重 1.0 计（旧默认，待 Doctor 裁）。
+**建议修法**: 1–4 属本仓可直接修的工程缺口；5、6 需改 `src/core/data_source.py` / 周报脚本的来源复核，属功能改动；7 待 Doctor 裁。
+**来源**: NOTE-20261201-002；`brain/logs/checkpoints/2026-12-01_白泽价格信源C级迁移_PRD.md`。
+
