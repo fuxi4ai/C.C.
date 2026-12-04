@@ -115,10 +115,11 @@ project: DVA
 **处置**: 现场补 BOM（ReadAllText UTF-8 → WriteAllText UTF8Encoding($true)），验证 EF BB BF 后脚本正常。
 **预防门禁**: fuxi 侧 ps1 脚本 scp 落地后校验首三字节；或脚本写入管线统一 BOM 化。与 BUG-20260819-001 同场发现（同视频任务）。
 **来源**: 2026-08-20 调研情报局单视频任务（字节证据 23 20 73 → EF BB BF）
+**复验追记 2026-12-04**: 未参与实施的审核者据 V.V. 2026-12-03 fuxi 冒烟回执核对——现状达标、门禁未证，暂不落签。已有证据：〔回执转述〕fuxi `ops/scripts/single_one.ps1`、`harvest_one.ps1` 首三字节均 `EF BB BF`，PS5.1 解析零错误，`single_one` 退出 0（`harvest_one` 退出 2 发生在解析之后，与 BOM 无关，见 NOTE-20261203-001）；〔实读〕Mac 源两脚本首三字节 `efbbbf`，`build_runtime_bundle.py` L112 `check_ps1_bom()`、L184-195 门禁仍在。缺口：本条根因是「发布链无 BOM 门禁、修复被 scp 覆盖」，而 ① Mac 侧门禁所在的整包 build→install 链已于 2026-11-19 停用，从未在 fuxi 实机生效；② 〔实读〕Codex 部署器 `runtime/tools/fuxi/dva_runtime_deployment.py` L656-662 只对清单内 ps1 做 PS5.1 ParseFile 校验，这两个入口脚本在 Codex 镜像（`find` 0 命中）与部署器清单（`grep` 0 命中）中均未检出——现行链既不发布也不看护它们，手工 scp 覆盖仍无哨兵；③ 「现状有 BOM」在 08-14 修复后同样成立，随后即被覆盖，不能据此证明不再复发。fuxi 实机首三字节本轮未核（ssh 被沙箱拒，仅试一次）。落签所需最小证据：两入口脚本纳入 Codex 正源与部署清单（或有等效的落地后首三字节／解析校验）的回执。
 
 ### [NOTE-20260820-002] runtime 整体换入丢 `dyd\config.yml`——harvest-links 硬编码路径（发布链洞②）
 **裁定（2026-11-30 · Doctor 问答板「全按推荐」）**: 10A：并入给 VV 的派工（`4AI/Shake hands/to VV/CC致VV-DVA自检接入回流链-2026-11-30.md` 第二节），fuxi 侧 build → install → single_one/harvest_one 冒烟回执到后，由未参与实施的审核者据回执落签。
-**状态**: 🔄 已修待部署验证（2026-11-07 Doctor 批 P1-b：Mac 源已改 `harvest-links.js:229` 认 env `DVA_DYD_CONFIG`（报错信息提示「或设置 DVA_DYD_CONFIG」）；`tools/fuxi/install_dva_fuxi.ps1` 第 4.5 段换入后 `dyd\config.yml` 缺失则从 `runtime.bak.$ts` 补拷、两者皆无只 ⚠ 提示不 throw；第 8 段对照打印在位与否；验收＝下次 build_runtime_bundle → fuxi install 后 single_one/harvest_one 冒烟零人工补件 · 2026-11-07 未参与实施的审核者 subagent 复验 Mac 源改动 PASS）
+**状态**: ✅ 已闭（2026-12-04 · 未参与实施的审核者据 V.V. 2026-12-03 fuxi 冒烟回执核对 PASS_WITH_LIMITS · 证据：①〔实读〕Codex 生产正源 `runtime/harvest-links.js` L222 `process.env.DVA_DYD_CONFIG || path.join(DYD_PATH,'config.yml')`，Mac 源 L229 同义仍在；②〔回执转述〕事务 `dva-smoke-20261203090355` 安装器返回 `deployed_verified`，`config/config.fuxi.yml` 与 `runtime/dyd/config.yml` 摘要安装前后一致，指定不存在的覆盖路径时按该路径报缺失并退出 1（＝已安装版认 env），真实 `single_one` 退出 0、零人工补件；③〔实读〕决策记录 2026-11-19 条：Mac 整包 build→install 整目录换入已停用，现行为精确清单安装，不动清单外文件，「整体换入丢 config.yml」的场景不再存在。限：`install_dva_fuxi.ps1` 第 4.5 段补拷随旧链退役、未曾实机演练；fuxi 实机文件本轮未核（ssh 被沙箱拒，仅试一次）；`harvest_one` 冒烟退出 2 属另一缺陷，见 NOTE-20261203-001，不在本条范围）（原：🔄 已修待部署验证（2026-11-07 Doctor 批 P1-b：Mac 源已改 `harvest-links.js:229` 认 env `DVA_DYD_CONFIG`（报错信息提示「或设置 DVA_DYD_CONFIG」）；`tools/fuxi/install_dva_fuxi.ps1` 第 4.5 段换入后 `dyd\config.yml` 缺失则从 `runtime.bak.$ts` 补拷、两者皆无只 ⚠ 提示不 throw；第 8 段对照打印在位与否；验收＝下次 build_runtime_bundle → fuxi install 后 single_one/harvest_one 冒烟零人工补件 · 2026-11-07 未参与实施的审核者 subagent 复验 Mac 源改动 PASS））
 **沿革**: ⚠️ 已知风险（2026-08-20 登记）
 **优先级**: 🟡 中
 **触发**: 2026-08-20 分段修复部署（bundle `dva-runtime-20260820T150155Z`）：install 整体换 runtime 后 single_one 报「❌ 找不到 DYD 配置：E:\AI\DVA\runtime\dyd\config.yml」（exit=1）。
@@ -129,7 +130,7 @@ project: DVA
 
 ### [NOTE-20260820-003] fuxi runtime 补丁不在 Mac 源——换 runtime 即丢（发布链洞③ · 同族升格）
 **裁定（2026-11-30 · Doctor 问答板「全按推荐」）**: 10A：并入给 VV 的派工（`4AI/Shake hands/to VV/CC致VV-DVA自检接入回流链-2026-11-30.md` 第二节），fuxi 侧 build → install → single_one/harvest_one 冒烟回执到后，由未参与实施的审核者据回执落签。
-**状态**: 🔄 已修待部署验证（2026-11-07 Doctor 批 P1-c：Mac 源已改 `harvest-links.js:47` 新增 `PYTHON_BIN = process.env.PYTHON_BIN || 'python3'`、L310/L322/L410 三处 spawnSync 改用之、spawn ENOENT 时打印 error 而非「(无输出)」；`harvest-links.js:258-262` 云凭证检查条件化——`DVA_ASR_BACKEND === 'local-qwen3'`（核自 `dyd/dva_asr.py:88-90` 与 `tools/fuxi/single_one.ps1:35`）时跳过 DASHSCOPE_KEY/TOS_AK/TOS_SK；`install_dva_fuxi.ps1` 第 8 段对照 harvest-links.js 含 PYTHON_BIN/DVA_DYD_CONFIG 字样；验收＝下次 build_runtime_bundle → fuxi install 后 single_one/harvest_one 冒烟零人工补件 · 2026-11-07 未参与实施的审核者 subagent 复验 Mac 源改动 PASS）
+**状态**: ✅ 已闭（2026-12-04 · 未参与实施的审核者据 V.V. 2026-12-03 fuxi 冒烟回执核对 PASS_WITH_LIMITS · 证据：①〔实读〕Codex 生产正源 `runtime/harvest-links.js` L224 解释器取 `process.env.DVA_PYTHON || 'python3'`（生产侧变量名为 `DVA_PYTHON`，非 Mac 源的 `PYTHON_BIN`），L320/L334/L424 三处 spawnSync 用之；`基础模块/asr-backend.js` L22 的 `missingEnv` 只查本地 Qwen3 所需变量，不再要求 DASHSCOPE_KEY/TOS_AK/TOS_SK；Mac 源 L47、L258-262、L310/L322/L410 所记改动仍在；②〔回执转述〕fuxi `DVA_PYTHON` 指向 `runtime/.venv/Scripts/python.exe`，`sys.executable` 与声明相符，YAML 导入退出 0，真实 `single_one` 配置生成、下载、字幕汇总均过、退出 0；已安装 `harvest-links.js` 与 Codex 正源的差异仅为部署守卫；③〔实读〕决策记录 2026-11-19 条：Codex `runtime/` 为 fuxi 生产代码唯一正本，「fuxi 补丁不在源仓」的结构性成因已由该裁定收口。限：回执未明写 08-20 现场的 python3 shim 与 dummy 云凭证是否已撤（未核，留着无害但属残留）；fuxi 实机文件本轮未核（ssh 被沙箱拒，仅试一次）；`single_one.ps1`、`harvest_one.ps1` 在 Codex 镜像与部署器清单中未检出，归 NOTE-20261203-001 追踪；`harvest_one` 冒烟退出 2 不在本条范围）（原：🔄 已修待部署验证（2026-11-07 Doctor 批 P1-c：Mac 源已改 `harvest-links.js:47` 新增 `PYTHON_BIN = process.env.PYTHON_BIN || 'python3'`、L310/L322/L410 三处 spawnSync 改用之、spawn ENOENT 时打印 error 而非「(无输出)」；`harvest-links.js:258-262` 云凭证检查条件化——`DVA_ASR_BACKEND === 'local-qwen3'`（核自 `dyd/dva_asr.py:88-90` 与 `tools/fuxi/single_one.ps1:35`）时跳过 DASHSCOPE_KEY/TOS_AK/TOS_SK；`install_dva_fuxi.ps1` 第 8 段对照 harvest-links.js 含 PYTHON_BIN/DVA_DYD_CONFIG 字样；验收＝下次 build_runtime_bundle → fuxi install 后 single_one/harvest_one 冒烟零人工补件 · 2026-11-07 未参与实施的审核者 subagent 复验 Mac 源改动 PASS））
 **沿革**: ⚠️ 已知风险（2026-08-20 登记）
 **优先级**: 🟡 中
 **触发**: 同场部署连续两坑：① 旧 runtime 的 harvest-links.js 用 `PYTHON_BIN` 变量、新 bundle（Mac 源）硬编码 `python3` → fuxi 无 python3 命令（spawnSync 失败 stderr 空、报「(无输出)」），现场建 venv python3.exe shim + PATH 前置绕过；② 旧 runtime 的 DASHSCOPE_KEY/TOS_AK/TOS_SK 前置检查被 fuxi 侧绕过、Mac 源无条件检查 → local 后端本不需云凭证却被拦，现场塞 dummy 值绕过。
@@ -137,6 +138,17 @@ project: DVA
 **处置**: shim + dummy env 属临时措施，**下次换 runtime 会再丢**；根治三选项待 Doctor/VV 裁（回流 Mac 源 / install 脚本内置 / 发布后 diff 哨兵），已写入移交 VV 件。
 **预防门禁**: bundle 构建前 diff fuxi runtime 与 Mac 源关键文件；或部署后跑 single_one 冒烟清单。
 **来源**: 2026-08-20 部署现场（152429Z python3 ENOENT → shim；152204Z DASHSCOPE 拦截 → dummy）
+
+### [NOTE-20261203-001] 旧 `harvest_one.ps1` 传已废止选项且把退出 2 一律标 `LOCKED`——入口脚本游离于现行正源之外
+**状态**: 🔄 待修复（2026-12-04 登记 · 修复归 Codex 生产侧：CC 写改源提案、V.V. 实施，见决策记录 2026-11-19 条）
+**优先级**: 🟡 中
+**触发**: 2026-12-03 V.V. 在 fuxi 做三洞冒烟：`harvest_one`（老毛聊交易 · `-Limit 1`）01:05:47 退出 2，汇总 level 标 `LOCKED`；实际已取得并释放采集锁，采集未派发。
+**硬证据**: ①〔回执转述〕`4AI/Shake hands/to CC/VV致CC-DVA自检接入与Fuxi冒烟回执-26-12-03.md`：Node 拒绝旧的 `--sec-uid`、`--limit`，报 `DVA_INCREMENTAL_UNSUPPORTED_LEGACY_OPTION`；Codex 权威库 `GOTCHAS.md` L1640-1642 同述。②〔实读 Mac 源 `tools/fuxi/harvest_one.ps1`，与 fuxi 旧脚本同源，fuxi 实机副本未核〕L79 锁被占时 `exit 2`；L97 调 `dva.js harvest … --sec-uid $SecUid --limit $Limit`；L120 `$level = if ($exitCode -eq 2) { 'LOCKED' }`——子进程退出 2 与包装层自己的锁占用退出 2 撞码。③〔实读〕`single_one.ps1`、`harvest_one.ps1` 在 `Codex/Project Mirror/DVA` 全树 `find` 0 命中，`runtime/tools/fuxi/dva_runtime_deployment.py` 内 `grep` 0 命中。
+**根因**: 包装层按退出码单值判因，未区分「自己没拿到锁」与「子进程返回 2」；且该脚本停在 2026-09 以前的 CLI 约定，现行 `dva.js harvest` 已改为按作者成功基线取增量、不收 `--sec-uid`/`--limit`。两个入口脚本不在 Codex 正源与部署清单内，没有随生产代码一起演进，也没有任何门禁看护（与 NOTE-20260820-001／003 同族）。
+**影响面**: `harvest_one` 业务入口当前不可用（每次退出 2）；汇总把参数错误记成锁冲突，排障方向被带偏；单作者限量冒烟没有可用入口，NOTE-20260820-001 的落签证据也因此缺一环。`single_one` 不受影响（12-03 退出 0）。
+**建议修法**: 由 V.V. 定——a) 入口脚本纳入 Codex 正源与精确清单，改调现行 `dva.js harvest`；b) 判因改看锁证据与子进程诊断，子进程非零一律 `FAILURE` 并带出错误码；c) 先定「单条范围」在增量口径下的等价物（回执已指出现行执行会进入分析、无单条上限），再重做业务冒烟。
+**预防门禁**: 包装层与被包装 CLI 的选项约定变更时同场回归入口脚本；退出码不复用于两种成因。
+**来源**: 2026-12-04 独立审核（据 V.V. 2026-12-03 回执 + Mac 源实读 + Codex 镜像实读）
 
 ## DVA 现行链身份与自检（2026-11-06）
 
