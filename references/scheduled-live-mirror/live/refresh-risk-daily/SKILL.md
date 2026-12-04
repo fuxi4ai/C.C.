@@ -1,6 +1,6 @@
 ---
 name: refresh-risk-daily
-description: 每日刷新「风险日报」artifact（FedWatch 会前槽自动取数 → fetch TACO 外部分项·禁代理 → V2.5-ET双波 仓位信号 → 股权溢价指数原子 → 股票供给增发预案补额（尽力而为·缺额即不可计算） → AI Tech Alarm 事件源定向回源更新（四维度 P0/P1·未核保留）→ prepare V17 包→model_entry DeepSeek 判读→build 校验落盘·失败回退标陈旧）→ update_artifact；挂载盘 SQLite 一律走 /tmp 副本回写
+description: 每日刷新「风险日报」artifact（FedWatch 会前槽自动取数 → fetch TACO 外部分项·禁代理 → V2.5-ET双波 仓位信号 → 股权溢价指数原子 → 股票供给增发预案补额（尽力而为·缺额即不可计算） → 科创50 开高低收续取（失败保持上一版） → AI Tech Alarm 事件源定向回源更新（四维度 P0/P1·未核保留）→ prepare V17 包→model_entry DeepSeek 判读→build 校验落盘·失败回退标陈旧）→ update_artifact；挂载盘 SQLite 一律走 /tmp 副本回写
 ---
 
 每日刷新「风险日报」artifact。自包含步骤：
@@ -71,6 +71,13 @@ description: 每日刷新「风险日报」artifact（FedWatch 会前槽自动�
      ```
    - 失败语义：检索不可用就不写文件（或写 incomplete），记一行「股票供给增发补额 skipped: 原因」，继续后续构建。Tushare 金额齐全的日子不受影响；有一笔该计的预案缺金额时，构建器把增发写成缺口、分数显示「不可计算」，**不阻塞日报**。
    - 另：第 3 步构建器构建时会用 Tushare 取当期减持预案（只读；取不到或返回的表缺列都写「减持资料不足」，不阻塞），取到的原始行追加进本机文件 `data/supply_reduction_plans.jsonl`（不入库）。本步不执行这些，只写上面的读数文件。
+
+1.9. （科创50 开高低收续取 · 2026-12-04 Doctor 问答板 8A · 成交状态「跌无可跌」的小十字星按四个价判）在沙箱跑：
+   python3 -B ~/Documents/Claude/Projects/Financial/风险日报/ops/fetch_kc50_ohlc_pe.py --from 20191231 --only index_daily --inplace
+   - 整件重取 Tushare `index_daily`（000688.SH，约 1700 行），校验通过、且新内容包得住旧文件（旧文件的每个交易日都在、数值相同）才覆写 `风险日报/ops/inputs/kc50_000688SH_ohlc.csv` 与同名 `.meta.json`；不写任何数据库。`--inplace` 是直接覆写、不建临时文件不改名（挂载盘不允许 rename/unlink）。沙箱直连 Tushare，勿设代理（同第 1.7 步）。
+   - 失败语义：rc≠0（取不到、校验不过、或新内容包不住旧文件）→ 文件保持上一版，记一行「科创50 开高低收 skipped: 原因」，继续后续构建。构建器遇到近 3 日缺四个价、而「跌无可跌」另三条（低位、连续缩量、近 5 日没创新低）又都成立时，成交状态当日显示不可判并沿用前一日状态；其余日子不受影响，依据说明里会写明「开高低收截至某日」。**连续两班 skipped 时在当日简报首行报 Doctor。**
+   - 脚本报「新取到的 … 包不住旧文件」时不要自行加 `--force`，原样报 Doctor（多半是接口只返回了一部分行，或上游修订了历史）。
+   - 口径与来由：`风险日报/docs/2026-12-04-科创50十字星口径-回放对比.md` 第 7 节；brain `风险日报/GOTCHAS.md` NOTE-20261118-002。
 
 2. （AI Tech Alarm 事件源定向回源更新 · 信息自纠正第一步 · 2026-11-03 四目标优化接入）在沙箱：
    - 先读 `~/Documents/Claude/Projects/Financial/风险日报/data/narrative_events.json`（四维度：demand/returns/funding/delivery）逐事件核对 `next_check_utc` 是否已到期/三日内到期，再按四维度观察点定向 WebSearch 回源 P0/P1（机构评论用于选指标，公司/交易披露确认事实）：现金回报→大云财报/FCF/折旧指引；融资信用→发债定价与交割、OpenAI first close、Anthropic IPO、CoreWeave 再融资；付费需求→云收入/合同转收入；交付→可计费容量/交付延期。
