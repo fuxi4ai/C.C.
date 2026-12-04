@@ -368,3 +368,15 @@ project: 剑酒青丘
 **建议修法**: 不改库。读 `updated_at` 时按 UTC 换算；写进记录时标注 `Z` 或 UTC。
 **预防门禁**: 拿 `updated_at` 判时点之前，先看建表语句的默认值，再和库文件修改时间对一次表。
 **来源**: 2026-12-03 Code 标签写者收敛第二步会话，/save 分拣经 Doctor 勾选写入。
+
+### [NOTE-20261204-001] `event_factors/collect.py` 先拷上游再查守卫：守卫失败后 dest 留半成品，同 dest 重跑报 `SNAPSHOT_ALREADY_EXISTS`
+**状态**: ⚠️ 已知风险
+**优先级**: 🟢 低
+**触发**: 2026-12-03 风险日报沿用标记并入后，未参与实施的 subagent 复验下游行为。
+**硬证据/最小复现**: 在临时目录把风险日报快照打上沿用标记后跑 `collect_local`：抛 `InputError: NARRATIVE_INVALID`、CLI 捕获后 exit 2；dest/upstream 已留 8 个文件，同一 dest 重跑报 `SNAPSHOT_ALREADY_EXISTS:events`（复验员实跑）。
+**根因**: 拷贝在前、叙事守卫在后，失败不回滚。
+**影响面**: 风险日报沿用日（复核被拒、证据到期、评估满四天）手动跑 collect 会失败并留残件，需人工清理或换 dest。
+**建议修法**: 守卫前移到拷贝之前，或失败时删除本轮已拷文件。
+**预防门禁**: 多步落盘的入口，校验先于写入；写入失败要回滚。
+**来源**: 2026-12-03 GAI 错题本场·风险日报 7A 并入复验（PASS_WITH_LIMITS 限制 3）。
+

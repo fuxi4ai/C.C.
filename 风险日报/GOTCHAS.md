@@ -1314,7 +1314,7 @@ CANDIDATES = [
 
 ## [ERR-20261124-002] 模型复核被拒回退时，陈旧标记只进了页面：盘上叙事快照与读数库都看不出「沿用上次评估」（首班回读独立核对查出）
 
-**状态**: 🔄 已修待验（2026-12-04 Doctor 问答板 7A · 以本行为准，取代下方 2026-11-25 那行状态 · 项目外副本 `~/Documents/Claude/临时文件/risk-daily-reuse-flag/new/` 实现、**未合入生产**：`narrative_score.mark_snapshot_reused` 在盘上叙事快照写 `stale_fallback`/`fallback_note`/`reuse.marker="沿用"`（只在快照即本轮评估时写，分数不动），构建器只在沿用且有分时调用；读数库 `reading_daily` 加 `reused` 列（原子/分子 1·0，综合 NULL，旧行 NULL），`readings_store._migrate` 缺列才 ALTER、幂等；测试 `test_redesign.ReuseFlag` 4 条＋改 `StaleCarry` 一条钉子，副本全套 discover 735 条仅 2 条既有 fomc 载入错（改前 731 条同样 2 条）、`test_narrative_score` 195/0，换回改前代码 1 失败 4 报错，5 个变异全拦下，真库临时拷贝迁移实跑通过、真库 sha 不变 · 待未参与实施者独立复验后避开构建时段合入）（原：🔄 待修复）
+**状态**: 🔄 已修待验（2026-12-04 Doctor 问答板 7A · 以本行为准，取代下方 2026-11-25 那行状态 · **2026-12-03 21:12 PT Doctor 令「先并入正式目录」已合入生产**（4 文件与副本逐字节一致、并入前生产＝备份；合入后补：`mark_snapshot_reused` 写回的原因过 `_no_path` 并截 200 字，与构建器 `ai_stale_reason` 同口径，`ReuseFlag` 加路径用例；全套 33 个测试文件 exit 0、`test_redesign` 60 OK；未参与实施的 subagent 复验 PASS_WITH_LIMITS（限：受影响日子含证据到期、评估满四天，不止复核被拒；剑酒 collect 沿用日 fail-closed 报 NARRATIVE_INVALID、exit 2 不崩）· 待首个沿用日构建回读）· 原在项目外副本 `~/Documents/Claude/临时文件/risk-daily-reuse-flag/new/` 实现：`narrative_score.mark_snapshot_reused` 在盘上叙事快照写 `stale_fallback`/`fallback_note`/`reuse.marker="沿用"`（只在快照即本轮评估时写，分数不动），构建器只在沿用且有分时调用；读数库 `reading_daily` 加 `reused` 列（原子/分子 1·0，综合 NULL，旧行 NULL），`readings_store._migrate` 缺列才 ALTER、幂等；测试 `test_redesign.ReuseFlag` 4 条＋改 `StaleCarry` 一条钉子，副本全套 discover 735 条仅 2 条既有 fomc 载入错（改前 731 条同样 2 条）、`test_narrative_score` 195/0，换回改前代码 1 失败 4 报错，5 个变异全拦下，真库临时拷贝迁移实跑通过、真库 sha 不变）（原：🔄 待修复）
 **优先级**: 🟡 中
 **触发**: 2026-11-24 09:08 PT 首班，模型复核两样本被拒（样本 1 缺市场担忧/延续/定价/证伪；样本 2 demand 58→42 超日间限幅 15），构建回退沿用 06:33:57Z 的评估（美国 AI 叙事 65.6）。
 **硬证据**: 页面内嵌 AI 页的 NARRATIVE 为 `stale_fallback=true`、`outlook_stale=true`、带 `fallback_note`；而盘上 `data/narrative_snapshot.json`（17:10:10Z 写）为 `stale_fallback=false`、无 `outlook_stale`/`fallback_note`、仍留旧 outlook。读数库 `reading_daily` 本班 ai 行 `known=1`、`reason`/`asof` 皆 NULL。主页只在 score_line 末尾一句「沿用上次有效评估（本轮待重检）」，分子行「美国 AI 叙事 66」无陈旧标记。
@@ -1618,3 +1618,18 @@ CANDIDATES = [
 **影响面**: 被拒样本不进共识，有效样本数下降；n_valid<2 时走补采。读数不受污染。
 **建议修法**: 观察频率；若月内超过 2 次再评估限幅宽度或改用同 events_hash 复用（NOTE-20261123-003 的复用已于 2026-12-03 实施，可减少无新信息时的重判）。
 **来源**: 2026-12-03 GAI 错题本积压场问答板 2A。
+
+## [ERR-20261203-002] 为核对正则 `import build_risk_daily`，模块顶层即整份构建：沙箱断网下跑出降级版并写盘（CC 本场事故）
+
+**状态**: 🔄 已修待验（读数库、留存历史已精确还原；6 个输出文件待 Doctor 定处理方式）
+**优先级**: 🟠 高
+**触发**: 2026-12-03 21:16 PT，CC 并入 ERR-20261124-002 后为比对两处 `_no_path` 正则，执行 `python3 -c "import narrative_score, build_risk_daily"`。
+**硬证据**: 该命令输出整份构建日志（「✅ 写出 risk_snapshot.json + risk-daily.html」「读数库: 新写一次 · 累计 67 次构建」「边际变化（重做口径）… 留存 新增一条」）；FRED、Tushare 被沙箱拦下，综合分由 09:10 正式班的 46.9 变为区间 45–74.6，缺股票供给、股权溢价、科创估值·PEG。21:14 后改动：`ai_tech_alarm_tab.html`、`dashboard/risk-daily.html`、`data/{latest-envelope,narrative_snapshot,narrative_digestion,risk_snapshot}.json`、`data/redesign_history.jsonl`、`data/envelopes/2026-12-03.envelope.json`、`Database/风险日报数据库/risk_daily.db`（含自动生成的 `_bak/risk_daily.db.bak_2026-12-04_当日首次写入前`）。无对外推送。
+**根因**: `build_risk_daily.py` 是顶层脚本、没有 `if __name__ == "__main__"` 守卫，导入即执行全部副作用；CC 把它当普通模块导入。
+**已做**: 事故现场整份另存 `风险日报/_bak/accidental-build_2026-12-03_2116/`；读数库用自动备份还原，sha256 前缀 `0f5548b8f2bfc5c0` 与复验员事前所记原库一致；留存历史删去唯一一行 `generated 2026-12-04 13:16（北京）`，剩 17 行、末行为 01:10 正式班；当日首次写入备份移入现场目录，使下次首写照常生成。
+**未还原**: 上列 6 个输出文件与叙事快照无事前副本（12-03 当日数据未提交 git），仍为事故版；下一次 09:00 PT 正式班会覆写除 `envelopes/2026-12-03.envelope.json` 外的全部。
+**影响面**: 本机页面与快照在下次正式班前显示降级读数；剑酒 `collect.py` 若在此期间手动运行会取到降级快照。
+**建议修法**: 构建器加 `__main__` 守卫或把副作用收进 `main()`（改构建入口，归 Doctor 批）；测试与核对一律只读源码文本（如 `test_redesign` 的 `SRC`），不导入构建器。
+**预防门禁**: 导入任何项目脚本前先 grep 有没有 `__main__` 守卫；没有的只读文本，不导入。
+**来源**: CC 本场自查自报，2026-12-03。
+
