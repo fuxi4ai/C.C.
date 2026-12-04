@@ -212,7 +212,7 @@ project: 剑酒青丘
 **关条留痕（2026-11-01 · 历史批次关条）**：发布链单一真源纪律入 G-X118 追记（回读消费者+再生不回滚）；v2.3 发布链随版本退役、验收对象不复存在，按 Doctor 问答板 1A 裁由未参与实施的审核者代签关闭。
 
 ### [RISK-20260819-001] shadow.7 错误族优先级依赖 runtime statistics 实现——3.10 收件端重跑 34/35（2026-08-19 接包重跑立）
-**状态**：🔄 已修待验（2026-12-04 Doctor 问答板 9A/10A · 测试改为逐层注入：compound 用例注入改 1e-120（派生日变化与 baseline 朴素平方和 <1e250、任何 statistics 实现都不溢出，复利路径在事件窗 elapsed≥3 才溢出，用例内带三层前置断言）；新增 baseline 层单测 `test_baseline_moments_scale_guard`（直调 `_baseline_moments`，含强制 OverflowError 分支）；derived 层原 CLI 用例本就单层、未动；只改测试、未改生产代码 · 证据：暂存副本 CPython 3.13.3 全套普通/`-O` 各 exit 0——runtime 36/36、migration 19/19、legacy 7/7、acceptance 6/6、relocation 16 项；模拟「返回 inf 的 stdev」时旧注入得 EAL_NONFINITE_BASELINE、新注入仍得 EAL_COMPOUND_OVERFLOW；删 engine 回退分支或改 compound 错误码两种变异各令对应新用例 FAIL · **未部署生产树**：`tests/test_eal_v3.py` 在 `CURRENT_SHA256SUMS` 44 项内，EAL 日班 selector 全树核验，替换须同时轮换清单（README：轮换须独立授权），改后文件与日志在 `~/Documents/Claude/临时文件/eal_v3_layer-inject_2026-12-04/` · 待未参与实施者独立复验）（原：**状态**：⚠️ 已知风险（包声明 CPython 3.11+ · 3.10 不在支持范围 · **生产候选 Mac CPython 3.13.3 已全套验证全绿 · 部署风险解除 · 测试注入脆弱点残留**））
+**状态**：🔄 已部署待回读（2026-12-03 22:02 PT 部署进生产树：逐层注入测试替换，CURRENT_SHA256SUMS 75ed90d9→500af6d3，仅这一行变；留档在 governance_rotations/rotation_20261204T060251Z/。未参与实施的 subagent 独立复验 PASS_WITH_LIMITS：44 项 sha 逐项对上；verify 与只读 selector rc=0；负向测试报 MANIFEST_TREE_MISMATCH；全套普通与 -O 模式都绿；两组变异都测出。限制有四：①只在 Mac 3.13.3 验过，3.11 未重跑；②新建的两个 `_bak/` 是 755，树里其余是 555；③receipt 同用 v1 schema 名，但字段集合变了；④日班只跑 selector，回读只能证明新清单过了消费端门禁。待回读：周五 2026-12-04 17:40 PT 日班 selector 输出 manifest 500af6d3 且 rc=0，由未参与实施的 subagent 读班日志后代签。）（前态：🔄 已修待验（2026-12-04 Doctor 问答板 9A/10A · 测试改为逐层注入：compound 用例注入改 1e-120（派生日变化与 baseline 朴素平方和 <1e250、任何 statistics 实现都不溢出，复利路径在事件窗 elapsed≥3 才溢出，用例内带三层前置断言）；新增 baseline 层单测 `test_baseline_moments_scale_guard`（直调 `_baseline_moments`，含强制 OverflowError 分支）；derived 层原 CLI 用例本就单层、未动；只改测试、未改生产代码 · 证据：暂存副本 CPython 3.13.3 全套普通/`-O` 各 exit 0——runtime 36/36、migration 19/19、legacy 7/7、acceptance 6/6、relocation 16 项；模拟「返回 inf 的 stdev」时旧注入得 EAL_NONFINITE_BASELINE、新注入仍得 EAL_COMPOUND_OVERFLOW；删 engine 回退分支或改 compound 错误码两种变异各令对应新用例 FAIL · **未部署生产树**：`tests/test_eal_v3.py` 在 `CURRENT_SHA256SUMS` 44 项内，EAL 日班 selector 全树核验，替换须同时轮换清单（README：轮换须独立授权），改后文件与日志在 `~/Documents/Claude/临时文件/eal_v3_layer-inject_2026-12-04/` · 待未参与实施者独立复验）（原：⚠️ 已知风险（包声明 CPython 3.11+ · 3.10 不在支持范围 · **生产候选 Mac CPython 3.13.3 已全套验证全绿 · 部署风险解除 · 测试注入脆弱点残留**）））
 **优先级**：🟡 中
 **触发场景**：shadow.7 包收件端验包——沙箱 CPython 3.10.12 重跑 runtime tests 普通/-O 均 34/35：case 24「compound overflow」期望 `EAL_COMPOUND_OVERFLOW`，实际 `EAL_NONFINITE_BASELINE`；migration 19/19、legacy 7/7 双模式全绿。VV 本机 3.14.6 声称 35/35 全绿。
 **硬证据**：sidecar/包内 SHA256SUMS/verify_package 全过（32 payloads/20 requirements/107 SQL objects）；case 24 最小复现 traceback 在案——engine.py L557 捕获 `statistics.stdev` 抛 `OverflowError: integer division result too large for a float` 后转 `EAL_NONFINITE_BASELINE`；3.10 探针脚本在盘。
@@ -359,7 +359,7 @@ project: 剑酒青丘
 **来源**: 2026-12-03 Code 标签 BT-28 回测场，未参与实施的子代理复核报告（PASS_WITH_LIMITS）。
 
 ### [NOTE-20261203-002] 行情库 `updated_at` 是 UTC，不是北京时间——两处把 12:56:28 读成北京时间，差点把一次人工补跑判成未知写者（2026-12-03 · CC 登记）
-**状态**: ⚠️ 已知风险
+**状态**: 📌 常驻（2026-12-03 未参与实施的审核 subagent 核为非缺陷、属使用纪律：`market_data.db` 20 张表中 12 张的 `updated_at` 用 `DEFAULT CURRENT_TIMESTAMP`（UTC）——cn_index_daily、daily_market、intl_index_daily、ipo_daily、limit_list_daily、margin_daily、margin_guarantee_ratio、market_amount_daily、north_flow、theme_etf_daily、us_anchor_daily、_deprecated_fx_daily_20260717；例外：`fred_ust_daily` 默认 `datetime('now','localtime')`（本机 PST）；`intl_index_daily` 的 KR_HYNIX/KR_SAMSUNG 240 行由 `烛照九阴/scripts/fetch_kr_stocks.py:90` 显式写本机时间、带 T 格式（另登 烛照九阴 NOTE-20261204-001）；`north_flow` 有 5 行标签值、1 行 NULL、1 行 T 格式。读之前先看建表默认值和值的格式 · 90 天复核 2027-03-03）（原：⚠️ 已知风险）
 **优先级**: 🟢 低
 **触发**: 2026-12-03 写者收敛第二步复验。`margin_daily` 中 20260930 一行的 `updated_at` 是 `2026-12-03 12:56:28`。复验子任务和 GAI 会话都把它读成北京时间：子任务据此推断有「不在名单里的写者」，GAI 会话把它换算成 04:56 PST（北京时间 12:56 实为 12-02 20:56 PST）。
 **硬证据/最小复现**: `margin_daily` 建表语句里是 `updated_at DATETIME DEFAULT CURRENT_TIMESTAMP`；SQLite 的 `CURRENT_TIMESTAMP` 返回 UTC。12:56:28Z 即 04:56:28 PST，与库文件修改时间 `2026-12-03 04:56:28 PST` 完全一致；写入实为 Doctor 终端补跑 `fetch_margin.py --from 20260930 --to 20260930`（见 [[风险日报/GOTCHAS]] NOTE-20261118-001）。
@@ -370,7 +370,7 @@ project: 剑酒青丘
 **来源**: 2026-12-03 Code 标签写者收敛第二步会话，/save 分拣经 Doctor 勾选写入。
 
 ### [NOTE-20261204-001] `event_factors/collect.py` 先拷上游再查守卫：守卫失败后 dest 留半成品，同 dest 重跑报 `SNAPSHOT_ALREADY_EXISTS`
-**状态**: ⚠️ 已知风险
+**状态**: ✅ 已修复（2026-12-03 未参与实施的独立复验 PASS · `collect.py` 的 `collect_local` 改两阶段：7 个上游文件先读入内存、全部守卫跑完再写，写入用 `xb` 独占创建，写入阶段异常只回滚本轮新建的文件与空目录；`test_collect.py` 13/13（普通与 -O），换回旧 `collect_local` 6 项失败，复验员另手工注入写入失败三场景回滚正确；风险日报 data/alarm 184 文件与 EAL 库前后哈希一致；备份 `tools/event_factors/_bak/collect.py.bak_2026-12-04_collect-rollback`；限：「upstream 由本轮新建后写入失败」一路未持久化成测试；多错并存时先报出的错误码顺序有变，退出码同为 2）（原：⚠️ 已知风险）
 **优先级**: 🟢 低
 **触发**: 2026-12-03 风险日报沿用标记并入后，未参与实施的 subagent 复验下游行为。
 **硬证据/最小复现**: 在临时目录把风险日报快照打上沿用标记后跑 `collect_local`：抛 `InputError: NARRATIVE_INVALID`、CLI 捕获后 exit 2；dest/upstream 已留 8 个文件，同一 dest 重跑报 `SNAPSHOT_ALREADY_EXISTS:events`（复验员实跑）。
@@ -379,4 +379,26 @@ project: 剑酒青丘
 **建议修法**: 守卫前移到拷贝之前，或失败时删除本轮已拷文件。
 **预防门禁**: 多步落盘的入口，校验先于写入；写入失败要回滚。
 **来源**: 2026-12-03 GAI 错题本场·风险日报 7A 并入复验（PASS_WITH_LIMITS 限制 3）。
+
+### [NOTE-20261204-002] 事件因子冻结链两处哈希失配：`collect.py` 与 intake 冻结输入的 envelope/sources 早已和登记不符，intake 与 enrichment 校验会挡
+**状态**: ⚠️ 已知风险（收窄为一处·2026-12-03 夜）：intake 层已修好——envelope/sources 还原原字节，sha 回到登记值，`intake.verify_inputs` 与 `intake.as_of` 均 OK。曾在 parent.json 重新登记 collect.py，独立复验判 FAIL：enrichment input_index 字节一变，enrichment 输出的 `input_sha256` 与 transmission 封存的 `parent_input_index_sha256` 跟着断，报 `RESULT_INPUT_BINDING` 和 `PARENT_INPUT_BINDING`。Doctor 选「退回重登记、存档原版」：两份 enrichment 登记已退回原字节，index sha 回到 6c884c92，等于 transmission 登记值；已验收输出一字不动。原版 collect.py 用今天修改前的备份做反向路径替换，逐字节复原为 04be09a4，存档于 `inputs/_bak/collect.py.bak_2026-12-04_registered-04be09a4`。现在链上只剩一处已知失配：在用 collect.py 已合法演进（迁移路径＋两阶段回滚），enrich、transmission 的 verify/as_of 报 `PROTECTED_FILE_CHANGED:collect.py`。要让这条链重新跑通，按重冻另开一场。两个目录仍待纳入 git。（原：⚠️ 已知风险（2026-12-04 登记；未改登记、未重冻））
+**优先级**: 🟡 中
+**触发**: 2026-12-03 修 NOTE-20261204-001 时实施者发现，未参与实施的复验者只读核实。
+**硬证据/最小复现**: (a) `inputs/event_factor_enrichment_20261113/parent.json`（mtime 11-13 22:15）的 `protected_files` 登记 `collect.py` 为 `04be09a4…`，修复前盘上已是 `bfecda73…`（mtime 2026-11-17 04:31），现为 `5f4f282a…`；`enrich.py:113`、`transmission.py:55` 均校验此表。(b) `inputs/event_factor_intake_20261113/input_index.json` 登记 `upstream/envelope.json` `d4e5042d…`、`upstream/sources.json` `925d6a62…`，实测 `bcc66f8d…`、`7b0b40ca…`，两文件 mtime 同为 11-17 04:31（同目录其余 11-13 21:07）；进程内调 `intake.build(DEFAULT_INPUT)` 抛 `InputError INPUT_SHA:upstream/envelope.json`。两目录均未进 git，无历史可查。
+**根因（推断，无迁移前副本可 diff）**: 11-17 04:31 与「风险日报迁入 Financial」路径迁移同刻（`brain/logs/2026-11/2026-11-17-EAL整理与Financial项目整理.md`），迁移批量改写了路径但没有重新登记哈希。
+**影响面**: intake、enrichment、transmission 的冻结链校验在当前盘面会失败；冻结件已不是 11-13 封存时的字节。
+**建议修法**: 二选一归 Doctor：重新登记哈希（承认迁移后的字节为新冻结版）或从源头重新冻结；同时把这两个目录纳入 git，免得再无痕漂移。
+**预防门禁**: 批量迁移路径时，凡带哈希登记的冻结目录要列入影响面，改完重算登记或显式记作失效。
+**来源**: 2026-12-03 GAI 错题本积压续场（NOTE-20261204-001 实施与复验）。
+
+### [NOTE-20261204-003] `test_intake.py` 是时间炸弹：用当前时钟做 computed_at，却断言 first_live_open 固定为 2026-11-16
+**状态**: ⚠️ 已知风险（2026-12-04 登记；未改测试）
+**优先级**: 🟢 低
+**触发**: 2026-12-03 夜还原冻结件后跑 `tools/event_factors/test_intake.py`。
+**硬证据/最小复现**: 32 过 1 败，失败项「真实发布时钟、微软跨日与A股首日」报 `InputError:LIVE_FIRST_SESSION`。`test_intake.py:43` 调 `intake.build(intake.DEFAULT_INPUT)` 时没有传 computed_at，`intake.py:293` 的 `first_live_open` 由 `first_session(clock, …)` 按当前时钟算出；`test_intake.py:90` 却写死期望 `'2026-11-16'`（实读）。
+**根因（推断，待复验确认）**: 测试写于 11-13/14，当时下一个 A 股交易日正是 11-16；之后不论冻结件是否完好，这条测试都会失败。
+**影响面**: intake 回归测试长期一红，可能掩盖真正的新失败。产物不受影响。
+**建议修法**: 测试里给 `build` 固定 `computed_at`（取封存时刻 2026-11-14T05:25:50Z），或改成断言「first_live_open ≥ computed_at 所在日的下一交易日」。
+**预防门禁**: 断言固定日期的测试必须固定时钟。
+**来源**: CC 2026-12-03 夜实跑实读。
 
