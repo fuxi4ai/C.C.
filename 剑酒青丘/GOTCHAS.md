@@ -2,7 +2,7 @@
 title: 剑酒青丘 · GOTCHAS（已知坑 · 索引）
 tags: [剑酒青丘, gotchas, index]
 created: 2026-07-24
-updated: 2026-11-06
+updated: 2026-12-03
 status: active
 type: resource
 project: 剑酒青丘
@@ -212,7 +212,7 @@ project: 剑酒青丘
 **关条留痕（2026-11-01 · 历史批次关条）**：发布链单一真源纪律入 G-X118 追记（回读消费者+再生不回滚）；v2.3 发布链随版本退役、验收对象不复存在，按 Doctor 问答板 1A 裁由未参与实施的审核者代签关闭。
 
 ### [RISK-20260819-001] shadow.7 错误族优先级依赖 runtime statistics 实现——3.10 收件端重跑 34/35（2026-08-19 接包重跑立）
-**状态**：⚠️ 已知风险（包声明 CPython 3.11+ · 3.10 不在支持范围 · **生产候选 Mac CPython 3.13.3 已全套验证全绿 · 部署风险解除 · 测试注入脆弱点残留**）
+**状态**：🔄 已修待验（2026-12-04 Doctor 问答板 9A/10A · 测试改为逐层注入：compound 用例注入改 1e-120（派生日变化与 baseline 朴素平方和 <1e250、任何 statistics 实现都不溢出，复利路径在事件窗 elapsed≥3 才溢出，用例内带三层前置断言）；新增 baseline 层单测 `test_baseline_moments_scale_guard`（直调 `_baseline_moments`，含强制 OverflowError 分支）；derived 层原 CLI 用例本就单层、未动；只改测试、未改生产代码 · 证据：暂存副本 CPython 3.13.3 全套普通/`-O` 各 exit 0——runtime 36/36、migration 19/19、legacy 7/7、acceptance 6/6、relocation 16 项；模拟「返回 inf 的 stdev」时旧注入得 EAL_NONFINITE_BASELINE、新注入仍得 EAL_COMPOUND_OVERFLOW；删 engine 回退分支或改 compound 错误码两种变异各令对应新用例 FAIL · **未部署生产树**：`tests/test_eal_v3.py` 在 `CURRENT_SHA256SUMS` 44 项内，EAL 日班 selector 全树核验，替换须同时轮换清单（README：轮换须独立授权），改后文件与日志在 `~/Documents/Claude/临时文件/eal_v3_layer-inject_2026-12-04/` · 待未参与实施者独立复验）（原：**状态**：⚠️ 已知风险（包声明 CPython 3.11+ · 3.10 不在支持范围 · **生产候选 Mac CPython 3.13.3 已全套验证全绿 · 部署风险解除 · 测试注入脆弱点残留**））
 **优先级**：🟡 中
 **触发场景**：shadow.7 包收件端验包——沙箱 CPython 3.10.12 重跑 runtime tests 普通/-O 均 34/35：case 24「compound overflow」期望 `EAL_COMPOUND_OVERFLOW`，实际 `EAL_NONFINITE_BASELINE`；migration 19/19、legacy 7/7 双模式全绿。VV 本机 3.14.6 声称 35/35 全绿。
 **硬证据**：sidecar/包内 SHA256SUMS/verify_package 全过（32 payloads/20 requirements/107 SQL objects）；case 24 最小复现 traceback 在案——engine.py L557 捕获 `statistics.stdev` 抛 `OverflowError: integer division result too large for a float` 后转 `EAL_NONFINITE_BASELINE`；3.10 探针脚本在盘。
@@ -350,10 +350,21 @@ project: 剑酒青丘
 
 ### [NOTE-20261203-001] 回测预注册没写明「缺观测日怎么记」，实现时默认记成非事件——对照组被稀释、接近显著的印象部分来自这批日子（2026-12-03 · BT-28 独立复核发现 · CC 登记）
 
-**状态**: ⚠️ 已知风险（2026-12-03；本件未改口径重跑，闸下结论不变；是否按改记缺失重跑待 Doctor 定）
+**状态**: 🔄 已修待验（2026-12-04 Doctor 问答板 9A/10A · 已按「缺观测记缺失」重跑一次：缺快照的 21 个交易日与首份快照日记缺失，B 族在途按快照取值、批量日记缺失、「较 5 份快照前」按快照计；新脚本 `bt28_rerun_missing.py`，结果 `outputs/results_rerun_missing_2026-12-04.json`，对比文 `BT28_重跑_缺观测记缺失_2026-12-04.md`，原结果未动 · 证据：old 口径回归与原 results.json 三段全等；重跑 exit 0；闸下判定不变（A 样本不足、B 未证实、C 样本不足、D 未证实，无一过闸）；当时可知层主口径择优 p：A 0.067→0.108（Holm 0.267→0.433）、D 0.075→0.325（Holm 0.267→0.975），课件转暗次日 t −3.36→−2.50；回测报告正文尚未加指向重跑的注 · 待未参与实施者独立复验）（原：**状态**: ⚠️ 已知风险（2026-12-03；本件未改口径重跑，闸下结论不变；是否按改记缺失重跑待 Doctor 定））
 **触发/硬证据**: BT-28（Gap 信号对科创50）当时可知层用逐日快照建事件序列。首份快照之后 120 个交易日里 21 个没有快照，`bt28.py` 把它们记为「非事件」；12 份落在非交易日的快照上的事件被直接丢弃。独立复核改记缺失后，课件族择优 p 由 0.075 变为 0.35，「课件转暗」次日一格的 t 由 −3.36 变为 −2.52；把非交易日快照事件并入前一交易日后，渊图一段兑现族择优 p 由 0.067 变为 0.050（Holm 0.20）。同批还有：B 族在途序列未按预注册在批量日记缺失、「较 5 份快照前」实现成「较 5 个交易日前」；信号类型取自现库而非当时快照。
 **根因**: 预注册只登记了信号取值、收益口径和检验，没有登记观测缺口（缺快照日、非交易日快照、首份快照日）的处理；实现时的默认做法成了事后选择。
 **影响面**: `剑酒青丘/research/BT28_Gap信号对科创50预测力_2026-12-03/`（`build_panel.py`、`bt28.py`、报告 §八）。凡用逐日快照或班产物重建「当时可知」序列的回测都有同样缺口。
 **建议修法**: 重跑时把缺快照日与首份快照日记缺失、非交易日快照事件并入前一交易日，并把两种记法都报出来。
 **预防门禁**: 预注册必须写明三件事——没有观测的日子记缺失还是记零、落在非交易日的观测归到哪一天、类型标签取当时值还是现值；实现后先对照预注册逐条核，再对接收益。
 **来源**: 2026-12-03 Code 标签 BT-28 回测场，未参与实施的子代理复核报告（PASS_WITH_LIMITS）。
+
+### [NOTE-20261203-002] 行情库 `updated_at` 是 UTC，不是北京时间——两处把 12:56:28 读成北京时间，差点把一次人工补跑判成未知写者（2026-12-03 · CC 登记）
+**状态**: ⚠️ 已知风险
+**优先级**: 🟢 低
+**触发**: 2026-12-03 写者收敛第二步复验。`margin_daily` 中 20260930 一行的 `updated_at` 是 `2026-12-03 12:56:28`。复验子任务和 GAI 会话都把它读成北京时间：子任务据此推断有「不在名单里的写者」，GAI 会话把它换算成 04:56 PST（北京时间 12:56 实为 12-02 20:56 PST）。
+**硬证据/最小复现**: `margin_daily` 建表语句里是 `updated_at DATETIME DEFAULT CURRENT_TIMESTAMP`；SQLite 的 `CURRENT_TIMESTAMP` 返回 UTC。12:56:28Z 即 04:56:28 PST，与库文件修改时间 `2026-12-03 04:56:28 PST` 完全一致；写入实为 Doctor 终端补跑 `fetch_margin.py --from 20260930 --to 20260930`（见 [[风险日报/GOTCHAS]] NOTE-20261118-001）。
+**根因**: 列值不带时区；行情库的 `trade_date` 按北京交易日计，读的人容易顺手把同表的时间戳也当北京时间。
+**影响面**: `market_data.db` 中用 `DEFAULT CURRENT_TIMESTAMP` 的各表（未逐表核，`margin_daily` 已核）；凡用 `updated_at` 判写入时点、追查写者、对表计时的场合。
+**建议修法**: 不改库。读 `updated_at` 时按 UTC 换算；写进记录时标注 `Z` 或 UTC。
+**预防门禁**: 拿 `updated_at` 判时点之前，先看建表语句的默认值，再和库文件修改时间对一次表。
+**来源**: 2026-12-03 Code 标签写者收敛第二步会话，/save 分拣经 Doctor 勾选写入。
