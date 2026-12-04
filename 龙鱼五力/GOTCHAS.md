@@ -237,3 +237,14 @@ project: 龙鱼五力
 **来源**: 2026-12-01 longyu-weekly-dualscorer 补跑班（`logs/2026-12-01-龙鱼双scorer周更.md`）。
 **同族**: 与 ERR-20261122-001 同属「多写方共用记录、主键/去重键不全」族（G-X291）——本条为同族第二次复发，应并入 G-X291 追记。
 **独立验收（2026-12-01 · 未参与实施的审核 subagent）**: PASS — 备份↔现行 diff 仅 ts_code 前缀定位改动，负向复测（临时库 000001.SZ_旧名.json + 简称 XD新名）写回旧名文件且未新建；27 只常更 A 股各恰 1 个 records 文件、12-01 deepseek/claude 各恰 1 条；两正本 48→50 条无丢失（11-22 条目在），孤儿已入 archived 且其 12-01 deepseek 条目与正本完全相等；三份产出 mtime 12-01 且不含孤儿简称。
+
+## [NOTE-20261203-001] `build_dark_board.py` 写完本地原件后仍去覆盖已退役的桌面侧栏旧版：Code 标签沙箱里以 PermissionError 退出，退出码非零掩盖「原件已生成」
+**状态**: ⚠️ 已知风险（未修 · 是否去掉覆盖侧栏旧版一步待 Doctor 定）
+**优先级**: 🟡 低（本地原件完整；只影响退出码与日志观感）
+**触发场景**: 2026-12-03 Code 标签本机手动跑龙鱼双评分器周更第 6 步 `python3 _index/build_dark_board.py`。
+**硬证据/最小复现**: 输出 `PermissionError: [Errno 1] Operation not permitted: "/Users/lunarabbit/Claude's workspace/Artifacts/longyu-stock-library/index.html"`（脚本第 313 行 `open(artifact, 'w')`）；同时 `_index/龙鱼个股库看板_暗.html` mtime 已前进到 2026-12-03 22:52、1,383,091 字节——第 309 行写本地原件在前，已成功。
+**根因**: 脚本第 30 行仍把桌面侧栏旧版路径列为候选 artifact，路径存在即覆盖；该路径在 Code 标签沙箱可读不可写。2026-11-30 Doctor 已裁「桌面侧栏旧版不再更新」，脚本没跟着改。
+**影响面**: 仅 Code 标签本机执行。云端班够不到该路径，走的是「无 artifact」分支，不受影响。调用方若按退出码判成败，会把成功的原件生成误判为失败。
+**建议修法**: 去掉覆盖侧栏旧版一步，或把它包进 try 并改成告警（退出码仍为 0）；模板 bootstrap 是否还依赖从该路径读，改前先核。
+**预防门禁**: 本机跑第 6 步后以本地原件的 mtime 与 `const PAYLOAD` 是否含当日数据为准，不以退出码为准。
+**来源**: 2026-12-03 Code 标签 /resume 场手动周更（本条登记时未改脚本）。
