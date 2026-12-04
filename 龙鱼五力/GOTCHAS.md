@@ -239,7 +239,7 @@ project: 龙鱼五力
 **独立验收（2026-12-01 · 未参与实施的审核 subagent）**: PASS — 备份↔现行 diff 仅 ts_code 前缀定位改动，负向复测（临时库 000001.SZ_旧名.json + 简称 XD新名）写回旧名文件且未新建；27 只常更 A 股各恰 1 个 records 文件、12-01 deepseek/claude 各恰 1 条；两正本 48→50 条无丢失（11-22 条目在），孤儿已入 archived 且其 12-01 deepseek 条目与正本完全相等；三份产出 mtime 12-01 且不含孤儿简称。
 
 ## [NOTE-20261203-001] `build_dark_board.py` 写完本地原件后仍去覆盖已退役的桌面侧栏旧版：Code 标签沙箱里以 PermissionError 退出，退出码非零掩盖「原件已生成」
-**状态**: ⚠️ 已知风险（未修 · 是否去掉覆盖侧栏旧版一步待 Doctor 定）
+**状态**: ✅ 2026-12-04 未参与实施的审核者独立复验 PASS_WITH_LIMITS · 证据：与备份 diff 仅一处（撤 `open(artifact,'w')` 一段），加写入拦截、把原件输出指到临时目录实跑，退出码 0、对 artifact 路径零读零写（旧版同法跑在第 313 行被拦，作对照），侧栏文件与本地原件 md5 前后未变；限制：文件头说明、`main()` 说明、第 26 行与第 297 行注释仍写「就地刷新／覆盖 artifact」「喂 update_artifact」，与现行为不符，未改；未在生产路径上原样实跑（原：🔄 已修待验（2026-12-04 Doctor 问答板 5A：`_index/build_dark_board.py` 去掉覆盖侧栏旧版一步，artifact 路径只在无模板时用于一次性 bootstrap（只读）；备份 `_index/_bak/build_dark_board.py.bak_2026-12-04_no-sidebar-overwrite`；实施者只做了语法检查，待未参与实施的审核者复验）（原：⚠️ 已知风险（未修 · 是否去掉覆盖侧栏旧版一步待 Doctor 定））
 **优先级**: 🟡 低（本地原件完整；只影响退出码与日志观感）
 **触发场景**: 2026-12-03 Code 标签本机手动跑龙鱼双评分器周更第 6 步 `python3 _index/build_dark_board.py`。
 **硬证据/最小复现**: 输出 `PermissionError: [Errno 1] Operation not permitted: "/Users/lunarabbit/Claude's workspace/Artifacts/longyu-stock-library/index.html"`（脚本第 313 行 `open(artifact, 'w')`）；同时 `_index/龙鱼个股库看板_暗.html` mtime 已前进到 2026-12-03 22:52、1,383,091 字节——第 309 行写本地原件在前，已成功。

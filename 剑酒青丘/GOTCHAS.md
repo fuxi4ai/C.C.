@@ -400,5 +400,6 @@ project: 剑酒青丘
 **影响面**: intake 回归测试长期一红，可能掩盖真正的新失败。产物不受影响。
 **建议修法**: 测试里给 `build` 固定 `computed_at`（取封存时刻 2026-11-14T05:25:50Z），或改成断言「first_live_open ≥ computed_at 所在日的下一交易日」。
 **预防门禁**: 断言固定日期的测试必须固定时钟。
+**追记 2026-12-04（fix-all 场 · 未改测试）**: Doctor 问答板 6A 选「修：固定 computed_at」，动手前实读发现 `tools/event_factors/test_intake.py` 登记在 `inputs/event_factor_enrichment_20261113/parent.json` 的 `protected_files`（sha `0c1e7d3b…`，`outputs/…/verification.json` 同值）。改它会让 enrich、transmission 的校验多报一处 `PROTECTED_FILE_CHANGED`，与 NOTE-20261204-002 同性质。这一点问答板上没有写明，属实施前提变化，本场未动，交回 Doctor 定：并入冻结链重冻专场一起改并重登记，或另放一份不在登记内的测试。
 **来源**: CC 2026-12-03 夜实跑实读。
 
