@@ -381,7 +381,7 @@ project: 剑酒青丘
 **来源**: 2026-12-03 GAI 错题本场·风险日报 7A 并入复验（PASS_WITH_LIMITS 限制 3）。
 
 ### [NOTE-20261204-002] 事件因子冻结链两处哈希失配：`collect.py` 与 intake 冻结输入的 envelope/sources 早已和登记不符，intake 与 enrichment 校验会挡
-**状态**: ⚠️ 已知风险（收窄为一处·2026-12-03 夜）：intake 层已修好——envelope/sources 还原原字节，sha 回到登记值，`intake.verify_inputs` 与 `intake.as_of` 均 OK。曾在 parent.json 重新登记 collect.py，独立复验判 FAIL：enrichment input_index 字节一变，enrichment 输出的 `input_sha256` 与 transmission 封存的 `parent_input_index_sha256` 跟着断，报 `RESULT_INPUT_BINDING` 和 `PARENT_INPUT_BINDING`。Doctor 选「退回重登记、存档原版」：两份 enrichment 登记已退回原字节，index sha 回到 6c884c92，等于 transmission 登记值；已验收输出一字不动。原版 collect.py 用今天修改前的备份做反向路径替换，逐字节复原为 04be09a4，存档于 `inputs/_bak/collect.py.bak_2026-12-04_registered-04be09a4`。现在链上只剩一处已知失配：在用 collect.py 已合法演进（迁移路径＋两阶段回滚），enrich、transmission 的 verify/as_of 报 `PROTECTED_FILE_CHANGED:collect.py`。要让这条链重新跑通，按重冻另开一场。两个目录仍待纳入 git。（原：⚠️ 已知风险（2026-12-04 登记；未改登记、未重冻））
+**状态**: ✅ 已修复（2026-12-04 冻结链专场 · Doctor 裁「B 独立精确绑定」 · 未参与实施的独立复验 PASS_WITH_LIMITS 落签：三层校验 14 项与五组测试复跑一致，约 35 个篡改负例经真实 CLI 均 exit 2 且不出结果，三份封存索引与盘面 39／31／198 文件逐一相符；限：`rebind.py`、`transmission.py` 自身不在任何保护表内，须靠 git 作外部锚；第三版 `verification.json` 与 transmission `input_index.json` 字节无外部登记；三个交付核验脚本另见 NOTE-20261204-005；下文「两个目录仍待纳入 git」已过时，intake、enrichment 输入已在提交 `5d0162d`，现未跟踪的是 `tools/event_factors/` 多数文件、继任登记目录、transmission 输入与三份输出）：封存登记与已验收输出一字未动；新增 `versions/EVENT_FACTOR_REBIND_20261204/runtime_bindings.json`（sha `227a19f2…`，固定在 `tools/event_factors/rebind.py`）登记 5 个文件的「封存 sha → 现行 sha」并存原版，`enrich.py`、`transmission.py` 的保护文件校验改为只接受封存值或登记的精确继任值。自验：三层 verify/as_of 六项通过；普通与 -O 下 test_intake 33、test_collect 13、test_enrich 43、test_transmission 55、test_rebind 18（含篡改负例与 3 次真实 CLI）。限：三个 `.cjs` 页面测试沙箱内 Chrome 起不来未跑成；三个交付核验脚本未接入继任登记，现先报代码绑定，其后才是旧路径与现行文档漂移，未处理（NOTE-20261204-005）。详见项目 `迭代记录.md` 2026-12-04 条。（原：⚠️ 已知风险（收窄为一处·2026-12-03 夜）：intake 层已修好——envelope/sources 还原原字节，sha 回到登记值，`intake.verify_inputs` 与 `intake.as_of` 均 OK。曾在 parent.json 重新登记 collect.py，独立复验判 FAIL：enrichment input_index 字节一变，enrichment 输出的 `input_sha256` 与 transmission 封存的 `parent_input_index_sha256` 跟着断，报 `RESULT_INPUT_BINDING` 和 `PARENT_INPUT_BINDING`。Doctor 选「退回重登记、存档原版」：两份 enrichment 登记已退回原字节，index sha 回到 6c884c92，等于 transmission 登记值；已验收输出一字不动。原版 collect.py 用今天修改前的备份做反向路径替换，逐字节复原为 04be09a4，存档于 `inputs/_bak/collect.py.bak_2026-12-04_registered-04be09a4`。现在链上只剩一处已知失配：在用 collect.py 已合法演进（迁移路径＋两阶段回滚），enrich、transmission 的 verify/as_of 报 `PROTECTED_FILE_CHANGED:collect.py`。要让这条链重新跑通，按重冻另开一场。两个目录仍待纳入 git。（原：⚠️ 已知风险（2026-12-04 登记；未改登记、未重冻）））
 **优先级**: 🟡 中
 **触发**: 2026-12-03 修 NOTE-20261204-001 时实施者发现，未参与实施的复验者只读核实。
 **硬证据/最小复现**: (a) `inputs/event_factor_enrichment_20261113/parent.json`（mtime 11-13 22:15）的 `protected_files` 登记 `collect.py` 为 `04be09a4…`，修复前盘上已是 `bfecda73…`（mtime 2026-11-17 04:31），现为 `5f4f282a…`；`enrich.py:113`、`transmission.py:55` 均校验此表。(b) `inputs/event_factor_intake_20261113/input_index.json` 登记 `upstream/envelope.json` `d4e5042d…`、`upstream/sources.json` `925d6a62…`，实测 `bcc66f8d…`、`7b0b40ca…`，两文件 mtime 同为 11-17 04:31（同目录其余 11-13 21:07）；进程内调 `intake.build(DEFAULT_INPUT)` 抛 `InputError INPUT_SHA:upstream/envelope.json`。两目录均未进 git，无历史可查。
@@ -392,7 +392,7 @@ project: 剑酒青丘
 **来源**: 2026-12-03 GAI 错题本积压续场（NOTE-20261204-001 实施与复验）。
 
 ### [NOTE-20261204-003] `test_intake.py` 是时间炸弹：用当前时钟做 computed_at，却断言 first_live_open 固定为 2026-11-16
-**状态**: ⚠️ 已知风险（2026-12-04 登记；未改测试）
+**状态**: ✅ 已修复（2026-12-04 冻结链专场 · 未参与实施的独立复验落签：固定值与首批 `input_index.json` 的 `sealed_at_utc` 逐字相同，原版在隔离副本按当日时钟复现 32 过 1 败、现行版 33/33）：`test_intake.py` 以首批输入封存时刻 `2026-11-14T05:25:50.744477+00:00` 作 `computed_at`，普通与 -O 各 33/33；改后 sha `cdce5e19…` 已进继任登记（见 NOTE-20261204-002），原版存 `versions/EVENT_FACTOR_REBIND_20261204/originals/test_intake.py`。整秒 `05:25:50Z` 早于封存时刻，实跑报 `COMPUTED_BEFORE_INPUT`，故用带微秒的值。（原：⚠️ 已知风险（2026-12-04 登记；未改测试））
 **优先级**: 🟢 低
 **触发**: 2026-12-03 夜还原冻结件后跑 `tools/event_factors/test_intake.py`。
 **硬证据/最小复现**: 32 过 1 败，失败项「真实发布时钟、微软跨日与A股首日」报 `InputError:LIVE_FIRST_SESSION`。`test_intake.py:43` 调 `intake.build(intake.DEFAULT_INPUT)` 时没有传 computed_at，`intake.py:293` 的 `first_live_open` 由 `first_session(clock, …)` 按当前时钟算出；`test_intake.py:90` 却写死期望 `'2026-11-16'`（实读）。
@@ -400,6 +400,28 @@ project: 剑酒青丘
 **影响面**: intake 回归测试长期一红，可能掩盖真正的新失败。产物不受影响。
 **建议修法**: 测试里给 `build` 固定 `computed_at`（取封存时刻 2026-11-14T05:25:50Z），或改成断言「first_live_open ≥ computed_at 所在日的下一交易日」。
 **预防门禁**: 断言固定日期的测试必须固定时钟。
-**追记 2026-12-04（fix-all 场 · 未改测试）**: Doctor 问答板 6A 选「修：固定 computed_at」，动手前实读发现 `tools/event_factors/test_intake.py` 登记在 `inputs/event_factor_enrichment_20261113/parent.json` 的 `protected_files`（sha `0c1e7d3b…`，`outputs/…/verification.json` 同值）。改它会让 enrich、transmission 的校验多报一处 `PROTECTED_FILE_CHANGED`，与 NOTE-20261204-002 同性质。这一点问答板上没有写明，属实施前提变化，本场未动，交回 Doctor 定：并入冻结链重冻专场一起改并重登记，或另放一份不在登记内的测试。
+**追记 2026-12-04（fix-all 场 · 未改测试）**: Doctor 问答板 6A 选「修：固定 computed_at」，动手前实读发现 `tools/event_factors/test_intake.py` 登记在 `inputs/event_factor_enrichment_20261113/parent.json` 的 `protected_files`（sha `0c1e7d3b…`，`outputs/…/verification.json` 同值）。改它会让 enrich、transmission 的校验多报一处 `PROTECTED_FILE_CHANGED`，与 NOTE-20261204-002 同性质。这一点问答板上没有写明，属实施前提变化，本场未动，交回 Doctor 定：并入冻结链重冻专场一起改并重登记，或另放一份不在登记内的测试。**Doctor 2026-12-04 裁：并入冻结链重冻专场**（与 NOTE-20261204-002 同场改并重登记；专场前不动该文件，状态不变）。
 **来源**: CC 2026-12-03 夜实跑实读。
 
+
+### [NOTE-20261204-004] 事件因子两个页面测试跑成时会覆盖已验收输出里的 `browser_checks.json`
+**状态**: ⚠️ 已知风险（2026-12-04 登记；未改测试脚本）
+**优先级**: 🟡 中
+**触发**: 2026-12-04 冻结链专场跑 `tools/event_factors/` 下全部测试。
+**硬证据/最小复现**: `test_report.cjs:31`、`test_enrich_report.cjs:39` 用 `fs.writeFileSync(root+'/browser_checks.json', …)` 直接写进 `outputs/event_factor_intake_20261113/`、`outputs/event_factor_enrichment_20261113/`，没有「已存在则拒绝」的判断；`test_transmission_report.cjs:53` 有 `FROZEN_UI_OUTPUT_EXISTS` 守卫（实读）。本场三次运行都在 Chrome 启动处失败（沙箱内 `Failed to create a ProcessSingleton`），事后核对三个输出目录与改前副本逐文件一致，未被写动。
+**根因**: 两个脚本写于首次交付时，写出路径就是交付目录，之后没有改成拒绝覆盖。
+**影响面**: 这两个 `browser_checks.json` 登记在 enrichment、transmission 的 `protected_files` 里；测试一旦跑成，文件里的时间戳变化就会让冻结链校验报保护文件被改。
+**建议修法**: 两个脚本改为写到命令行指定的新路径，目标已存在即拒绝（与 `test_transmission_report.cjs` 一致）；改后按继任登记流程处理 `test_report.cjs`（它登记在 enrichment `protected_files`）。
+**预防门禁**: 跑冻结目录旁的测试前，先 grep 脚本的写出路径；写进已验收输出目录的不直接跑。
+**来源**: CC 2026-12-04 冻结链专场实跑实读。
+
+### [NOTE-20261204-005] 事件因子三个交付核验脚本未接入继任登记，继任后先报代码绑定
+**状态**: ⚠️ 已知风险（2026-12-04 登记；未改脚本，Doctor 已裁交付核验脚本不在冻结链专场范围）
+**优先级**: 🟢 低
+**触发**: 2026-12-04 冻结链专场独立复验在隔离副本实跑。
+**硬证据/最小复现**: `verify_transmission.py --check-only` 报 `FINAL_CODE_BINDING`（exit 2）、`verify_enrichment.py` 报 `OUTPUT_CODE_BINDING`（exit 2）、`verify_delivery.py` 报 `TEST_CODE_BINDING`（未捕获异常，exit 1）。专场前把原版 `collect.py` 放回隔离副本时，前两者报的是 `VERIFICATION_DRIFT:current_documents_sha256` 与 `PRD_STATUS`，第三者报风险日报旧路径 `FileNotFoundError`（实施者实跑）。
+**根因**: 三个脚本按精确相等比较 `enrich.py`、`transmission.py`、`test_intake.py` 的 sha 与输出里的记录；继任登记只接进了 `enrich.py`、`transmission.py` 的 `verify` 和两个测试。它们还把 README、PRD 等现行文档的 sha 钉在 11-13 的值上，文档一改即漂移。
+**影响面**: 这三个脚本目前不能作为通过依据；冻结链本身的 `verify`、`as_of` 与各测试不受影响。
+**建议修法**: 归 Doctor 定：改为走继任登记并去掉对现行文档 sha 的绑定，或注明为 11-13 交付时点的历史核验、不再运行。
+**预防门禁**: 给封存链加继任登记时，grep 全部按精确 sha 比较这些文件的脚本，列入影响面。
+**来源**: 2026-12-04 冻结链专场独立复验（PASS_WITH_LIMITS 限制 1）。
