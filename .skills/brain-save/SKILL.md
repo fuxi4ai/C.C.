@@ -163,6 +163,18 @@ description: "Persist the session as a structured log in the brain vault. Trigge
 > 设计意图:借鉴 OpenViking 的 session-commit 自动提取,但保留人在环——CC 提议分拣(带判据默认值),Doctor 拍板。
 > 关联规则见 `~/Documents/Claude/brain/CLAUDE.md`「经验沉淀规则」。
 
+### Step 3.6 · 裁定回写清单（v3.15 · 2026-12-05 Doctor 批 · PEC G-37 P3-3 · 本场有 Doctor 裁定才触发）
+
+本场有 Doctor 裁定（选择窗、问答板、文字裁定都算）时，日志「做出的决策」之后必须附一张表，逐条列出每个裁定影响的 canonical／执行件／PRD，并逐件标回写状态：
+
+| 裁定（日期·载体·一句话） | 影响的件（路径） | 回写状态 |
+|---|---|---|
+| 例：2026-12-05 选择窗·某规则改指针 | `Projects/X/CLAUDE.md` | 已回写（位置） ／ 未回写 |
+
+- 影响面按「这条裁定改变了谁的现行内容」列，不只列本场顺手改过的件；拿不准就列上、标「待核」。
+- **未回写的每一件进 `brain/TODO.md`**（写明裁定日期、载体、目标件、要改什么），**不得只落日志**——日志滑出 `/resume` 的 3 篇窗口就看不见了（同 Step 3.5「待办必须进 TODO」）。
+- 本场没有 Doctor 裁定 → 跳过，不写空表。
+
 ### Step 4 · 同步项目状态(如指明项目)
 
 更新 `~/Documents/Claude/brain/{项目名}/architecture/系统概览.md` 中"最后活跃"字段为今日。
@@ -196,6 +208,8 @@ Step 4 对这些项目**一直是无声空转、无人察觉**,`dashboard-snapsh
 > ② 同场 /save 走到 Step 4 才发现烛照九阴也缺,补扫又揪出另外 5 个,遂写进 TODO;
 > ③ **本 skill 的 v3.2 初稿直接照抄了 TODO 那份名单**——而那份名单把未注册的「风险日报」算进 7 个、漏掉了已注册的「数灵转移」,总数碰巧对上、成员错一个。
 > 三次都不是算错,是**拿二手名单当已核事实**。与金融线「4.70 错在日期 / 4.66 错在时点 / US10Y 错在语义」同一病根:**取一个数(或一份名单)之前先问它承诺的是什么,并重取一次对照**。
+
+- **导航层「最后核对日」提示（v3.15 · 2026-12-05 Doctor 批 · PEC G-37 P3-6）**：本场改过某项目的**版本号或条目末号**（INDEX 版本行、GOTCHAS 末号、判据 `criteria_version` 等）时，在 Step 6 回报里提示 Doctor 核该项目导航层的「见 <真源件> · 最后核对 YYYY-MM-DD」指针是否还准；只提示、不顺手改。PEC 的导航层为四处：`Projects/PEC/INDEX.md` §〇 · `Projects/PEC/CLAUDE.md` 目录树与版本描述 · `Projects/PEC/PRD.md` 状态节 · `brain/PEC/architecture/系统概览.md`「模块构成」。其他项目尚未建这类指针，无则跳过。
 
 - **落笔必改 updated（2026-11-05 Doctor 裁 4A）**：本步及任何 Edit GOTCHAS / architecture / permanent / 项目 stub 的通路，同一 Edit 内把 frontmatter `updated:` 改为当日；审计实测 15 个项目 GOTCHAS 曾全部失同步 19～175 天，`updated` 一旦失准，/resume 与 brain-consolidate 的现行性判据即失效。
 
@@ -248,6 +262,7 @@ python3 -B ~/Documents/Claude/brain/.tools/check_experience_index.py --fix
 
 - 退出码 0、输出「新鲜」：不用动。退出码 0、输出「已正式重建」：Step 5 的 add 清单要带上 `permanent/经验索引.md` 和 `permanent/_exchange_index.md`。
 - 退出码 1（重建后仍不一致，多半是别的会话正在改来源）：回报里列出它打印的差异，不重复跑。退出码 2：按失败格式报告。
+- 退出码 2 且输出含「PEC 副本与真源编号不一致」（v3.15 · 生成器 2026-12-05 加的对账）：真源 `Projects/PEC/GOTCHAS.md` 有新 G 号而 `brain/PEC/GOTCHAS.md` 表格没补行——补副本行（照该表体例）后重跑；这时 `--fix` 不会重建，不是索引坏了。
 - 闸的做法是把生成器预跑结果和正式索引逐行对拍，不看文件修改时间（换机复原会改写修改时间，G-X303）。
 - **禁止手改索引文件**；沙箱里 brain 根不在 `~/Documents` 时加 `DOCS_DIR=<挂载的 Documents>`。
 
@@ -404,6 +419,8 @@ git push
 {若同步了独立项目 git:补贴该项目的 commit+push 命令}
 {若 Step 4 探到 architecture/系统概览.md 不存在:补贴那一行 ⚠ 空转报告}
 真相层（原始会话）:{Step 4.6 的一行结果}
+{若 Step 3.6 有未回写项:补一行「裁定回写:未回写 N 件,已进 TODO」}
+{若 Step 4 触发导航层提示:补一行「请核 {项目} 导航层最后核对日指针」}
 
 一句话摘要:{20 字内}
 ```
@@ -438,6 +455,7 @@ git push
 - **Step 4.5 宏观方法论增量=条件式:有新材料才追加、无则跳过,只追加不修改正文**(v3.4)
 - **列 `git add` 清单前必先过目标仓的 ignore 判据**(v3.5 · v3.10 改判据)——定论用 Doctor 终端 / Mac 原生 `git check-ignore -v <路径…>`;沙箱内禁 git,用 `.tools/repo_state.py` 简化判定并明标「简化判定、定论交 Doctor 终端 check-ignore」;另读该仓 `CLAUDE.md`/README 的 git 段;命中即从清单剔除并在回报里明写「按本仓规 local-only」;**禁 `-f` 强带**(绕过仓主设计意图,须 Doctor 明批)。**任何目标仓都适用**——不止 brain,项目仓同样(渊图 `行业研究` 的 `raw/`+`outputs/` 即实例)
 - **Step 4.6 只查真相层（原始会话）新鲜度，不跑抽取；抽取库不进 git**(v3.12)
+- **本场有 Doctor 裁定 → 附裁定回写表，未回写的进 `brain/TODO.md`，不得只落日志**(v3.15 · Step 3.6)
 - **Step 3.5 提案前必带「查重栏 ＋ 编号回源栏 ＋ 越界栏」，缺栏即不提案**(v3.7)——**语义**查重、非字面查重；带编号者先 `grep` 该编号标题再写；落点若越进历史层须自报
 
 ## v 历史
@@ -471,3 +489,4 @@ git push
 - **v3.12**（2026-11-19 · Doctor 批）：新增 **Step 4.6 真相层（原始会话）新鲜度检查**——读 `chats/transcripts/_state.json` 的 `last_run`，超过 48 小时即在回报里告警并给补跑命令；抽取本身由本机 launchd 每日任务 `com.brain.transcript-ingest` 负责（同日初稿曾写成每次 /save 后台跑抽取，Doctor 嫌单次耗时，改挂每日任务）。起因：Claude Code 原始记录只保留 30 天。日志行为不变。
 - **v3.13**（2026-11-30 · Doctor 批「丙：读写两侧都加」）：新增 **Step 4.7 经验索引同步**——本场改过 GOTCHAS／通用教训／经验库就跑 `.tools/check_experience_index.py --fix`，过期才重建，重建过的两个索引进 Step 5 的 add 清单；禁止手改索引。起因：司南 ERR-20261130-003（11-27 后没重建、又有会话手改索引行，/resume 召回漏掉 6 条）。正文其余未改。
 - **v3.14**（2026-12-02 · Doctor 批 DRM-20261202-1231-02「brain-save 加一步，范围收窄」）：Step 3 新增「落笔前重核待办／隐患」——涉及提交、推送、同步、班次状态的条目先实跑只读探针，已办完的移进「完成的工作」并附证据；只到本场能跑的探针，不要求对照别的会话的工具输出。
+- **v3.15**（2026-12-05 · Doctor 选择窗批 PEC G-37 P3-3／P3-6／经验索引对账）：新增 **Step 3.6 裁定回写清单**——本场有 Doctor 裁定时附「裁定 → 影响件 → 已回写／未回写」表，未回写的进 `brain/TODO.md`，不得只落日志；Step 4 加**导航层「最后核对日」提示**——改过项目版本号／条目末号时提示核导航层指针（PEC 四处）；Step 4.7 加一行：生成器报「PEC 副本与真源编号不一致」时补副本行。Step 6 回报模板与「边界」节同步各加一行。description 未改。

@@ -11,11 +11,14 @@ v2（2026-09-03 独立审查修复）：①覆盖 4 种条目格式（H2/H3/列�
   python3 build_experience_index.py --help          # 只打印用法，不扫描、不写盘
   python3 build_experience_index.py --out 目录       # 预跑：两件产物写进该目录（须已存在、不得是正式 permanent/），正式索引不动
   任何未知参数都直接报错退出（退出码 2），不写盘；不带参数时行为不变。--out 优先于两个环境变量。
+PEC 副本对账（2026-12-05 加 · Doctor 批 G-37 P3「经验索引加对账检查即可、不改读源」）：PEC 条目仍从 brain/PEC/GOTCHAS.md
+  （表格式副本索引）读；另比对其编号集合与真源 Projects/PEC/GOTCHAS.md 标题里的 G 号集合，不等＝索引头 ⛔ 行 + stderr，
+  产物照写，作为脚本运行时退出码 1（被 import 时不退出）。表格行有「状态」列时按该列判状态（此前一律「未标」）。
 同条订正（2026-11-13 加 · TODO「经验索引生成器不识别同条订正」）：条目正文若有 `**⚠ … 同条订正（NOTE-…）…**：…` 追记，
   索引行标「已订正→指向 <NOTE 编号>」，标题显示订正句首句（原标题括注于后），状态取订正段可判定的状态、判不出则沿用原判。
 原则: 索引只含指针与状态摘要，正文真源=各项目 GOTCHAS.md / 通用教训.md / 经验库.md；索引可随时重建。
 """
-import os, re, hashlib, datetime, json, argparse
+import os, re, sys, hashlib, datetime, json, argparse
 
 # 参数解析必须排在一切扫描与写盘之前：--help、未知参数都在这里退出，不碰任何文件。
 _ap = argparse.ArgumentParser(
@@ -206,6 +209,67 @@ def seg_until(txt, start, marker):
     nxt = re.search(marker, body, re.M)
     return body[:nxt.start()] if nxt else body
 
+def _cells(line):
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+def table_status(txt, pos):
+    """表格行的状态列（2026-12-05）：表头＝该行之上连续 `|` 行中的最上一行；表头无「状态」列返回 None（交 add 照旧判）。
+    行内单元格多于表头时，状态列若是末列则把多出的单元格并回（状态文字里含 `|` 的情形）。"""
+    before = txt[:pos].split("\n")[:-1]
+    hdr = None
+    for ln in reversed(before):
+        if not ln.lstrip().startswith("|"):
+            break
+        hdr = ln
+    if hdr is None:
+        return None
+    cols = _cells(hdr)
+    if "状态" not in cols:
+        return None
+    i = cols.index("状态")
+    row = _cells(txt[pos:].split("\n", 1)[0])
+    if i >= len(row):
+        return "—"
+    cell = " | ".join(row[i:]) if i == len(cols) - 1 else row[i]
+    return status_of(cell)
+
+# PEC 副本 ↔ 真源 编号对账（2026-12-05 · G-37 P3 · Doctor 批「加对账检查即可」）
+#   副本＝brain/PEC/GOTCHAS.md 表格行首的 G 号（含 `G-15.a/b`、`**G-08 …**` 这类变体，取数字）；
+#   真源＝Projects/PEC/GOTCHAS.md 二至四级标题里出现的 G 号（`### G-01：`、`## 四十二、…（G-48 · …）`、`## G-28 · …` 等）。
+#   已知限：标题里顺带提到的别条 G 号也计入真源集合（被提到的都是已有条目，不会造成假红）；HTML 注释内的不计。
+PEC_COPY = os.path.join(BRAIN, "PEC", "GOTCHAS.md")
+PEC_CANON = os.path.join(DOCS, "Claude", "Projects", "PEC", "GOTCHAS.md")
+PARITY_ERRORS = []
+
+def pec_copy_ids(txt):
+    txt = re.sub(r"<!--.*?-->", "", txt, flags=re.S)
+    return {int(n) for n in re.findall(r"^\|\s*(?:\*\*)?\s*G-(\d+)", txt, re.M)}
+
+def pec_canon_ids(txt):
+    txt = re.sub(r"<!--.*?-->", "", txt, flags=re.S)
+    ids = set()
+    for h in re.findall(r"^#{2,4} (.*)$", txt, re.M):
+        ids |= {int(n) for n in re.findall(r"(?<![A-Za-z0-9-])G-(\d+)(?!\d)", h)}
+    return ids
+
+def check_pec_parity():
+    has_copy, has_canon = os.path.isfile(PEC_COPY), os.path.isfile(PEC_CANON)
+    if not has_copy and not has_canon:
+        return  # 夹具/无 PEC 的环境：不适用
+    if not (has_copy and has_canon):
+        PARITY_ERRORS.append("PEC 对账无法进行：" + ("真源 Projects/PEC/GOTCHAS.md 缺失" if has_copy else "副本 brain/PEC/GOTCHAS.md 缺失"))
+        return
+    a = pec_copy_ids(open(PEC_COPY, encoding="utf-8").read())
+    b = pec_canon_ids(open(PEC_CANON, encoding="utf-8").read())
+    fmt = lambda xs: "、".join(f"G-{n:02d}" for n in sorted(xs)) or "无"
+    if not b:
+        PARITY_ERRORS.append("PEC 对账：真源解析出 0 个 G 号（格式变了？）")
+    elif a != b:
+        PARITY_ERRORS.append(f"PEC 副本与真源编号不一致：真源有、副本缺 {fmt(b - a)}；副本有、真源无 {fmt(a - b)}"
+                             "（副本 brain/PEC/GOTCHAS.md 须补行，或核真源）")
+
+check_pec_parity()
+
 # 无方括号的编号标题（2026-11-30 Doctor 批「改生成器解析」· 司南 ERR-20261130-003 影响面：烛照九阴
 #   `### ERR-20261125-001 · 标题`）。GOTCHA-NNN / G-NN 另有分支，这里排除；模板占位（YYYYMMDD/NNN）不算条目。
 NB_HEAD = r"^#{2,3} (?!\[)(?!(?:GOTCHA|G)-\d+\s*[:：·—-])([A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+)\s*[:：·—-]+\s*(.*)$"
@@ -243,9 +307,11 @@ for d in sorted(os.listdir(BRAIN)):
     # 列表粗体格式（白泽大宗 G-01 等）
     for m in re.finditer(r"^- \*\*(G-\d+)\s+(.*?)\*\*", txt, re.M):
         add(d, m.group(1), m.group(2).strip(), seg_until(txt, m.end(), r"^- \*\*G-\d+|^## |^# "), f"{d}/GOTCHAS.md")
-    # 表格索引格式（PEC G-01~G-14 全表索引行）
+    # 表格索引格式（PEC G-01~G-14 全表索引行 + G-15+ 候选区索引行）
+    # 2026-12-05：表头有「状态」列的表（PEC G-15+ 候选区），按该列判状态；无该列的表（G-01~G-14 全表）照旧走 status_of(标题)
     for m in re.finditer(r"^\|\s*(G-\d+)\s*\|\s*([^|]+)\|\s*([^|]+)\|", txt, re.M):
-        add(d, m.group(1), m.group(2).strip(), "", f"{d}/GOTCHAS.md 全表索引（正文在 Projects/PEC/GOTCHAS.md）")
+        add(d, m.group(1), m.group(2).strip(), "", f"{d}/GOTCHAS.md 全表索引（正文在 Projects/PEC/GOTCHAS.md）",
+            status=table_status(txt, m.start()))
     # 带编号、带状态行却没被解析成条目的标题 → 索引头告警（2026-11-30：防同类格式再静默漏收）
     heads = list(re.finditer(r"^#{2,3} (.*)$", txt, re.M))
     missed = [h.group(1)[:30] for j, h in enumerate(heads) if h.start() not in parsed
@@ -268,7 +334,7 @@ PROJECT_SOURCES = [
 #     Projects 侧退为指针，故从白名单移除（brain 分支已补 `### GOTCHA-NNN:` / `### G-NN ·` 无方括号标题解析以守恒条数）。
 NOT_COVERED = ("Projects/DVA（含 yt-dlp；历史副本，真源在 Codex 镜像仓）、Projects/Financial/烛照九阴（退役指针，含 news）、"
                "Projects/{风险日报,星空,Financial/白泽大宗}（2026-11-05 已并入 brain 侧 canonical）、"
-               "Projects/PEC（brain 已有全表索引）、Projects/O MY HTML 与 Projects/Financial/剑酒青丘/*（无编号格式）、"
+               "Projects/PEC（brain 已有全表索引；编号集合与真源逐次对账，不等即报 ⛔）、Projects/O MY HTML 与 Projects/Financial/剑酒青丘/*（无编号格式）、"
                "EAL/backtest/eal_v3（只读保留件）")
 PROJECT_ENTRY_RES = [
     re.compile(r"^#{2,3} \[([A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+)\]\s*(.*)$", re.M),
@@ -360,6 +426,7 @@ lines = [
     "> 状态闭集：✅已修复/已沉淀 · 🔄待修复/已修待验 · ⚠已知风险 · ⏳旧状态词 · 📌常驻（长期有效的提醒，不计开放也不计未标 · 2026-11-05 Doctor 裁 9A）· —未标。**触发条件＝从条目自带的「警报信号／判据／做法／强制问询／预防门禁」抽一行**（2026-09-29 起；原为「＝标题摘要」，已取代）；正文按指针取。",
     "> 覆盖：brain 各项目 GOTCHAS（H2/H3/列表粗体/表格四格式 + 无方括号编号标题）+ Projects/ 下白名单 GOTCHAS（" + "、".join(n for n, _ in PROJECT_SOURCES) + "）+ 通用教训 + 经验库 EXP。Projects 来源的证据指针相对 brain/。**去重键＝来源节＋条目ID**（2026-11-07 Doctor 裁 2A）：仅同来源同 ID 才合并，跨来源撞号各自成条（引用须带来源）。",
     "> 未纳入：" + NOT_COVERED + "。**「开放 0」只表示已入索引的条目中无开放项；「未标」＝条目无可判定状态，不等于已闭。**",
+    *[f"> ⛔ {w}" for w in PARITY_ERRORS],
     *[f"> ⚠ {w}" for w in BRAIN_WARNINGS + SOURCE_WARNINGS],
     "",
     f"## 总览（{len(entries)} 条 · {len(by_proj)} 个来源）",
@@ -452,3 +519,9 @@ open(EXCH, "w", encoding="utf-8").write("\n".join(ex) + "\n")
 
 print(f"本地索引：{OUT}（{len(entries)} 条）")
 print(f"对侧索引：{EXCH}")
+
+if PARITY_ERRORS:
+    for w in PARITY_ERRORS:
+        print(f"⛔ {w}", file=sys.stderr)
+    if __name__ == "__main__":  # 被 gotchas_baseline 等 import 时不退出
+        sys.exit(1)

@@ -151,6 +151,7 @@ project: DVA
 **预防门禁**: 包装层与被包装 CLI 的选项约定变更时同场回归入口脚本；退出码不复用于两种成因。
 **来源**: 2026-12-04 独立审核（据 V.V. 2026-12-03 回执 + Mac 源实读 + Codex 镜像实读）
 **复验追记（2026-12-04 · 独立审核 subagent）**：判 FAIL（部分已修，不可闭）。据 V.V. 2026-12-04 回执（同上）与本机实读。已修：a 前半——两入口已入 Codex 正源与安装器 `OPS_ENTRIES` 清单，提交 `1026b6ad3d57` 已在本地与 origin 引用〔实读〕；b——`runtime/tools/fuxi/harvest_one.ps1` L79 锁被占在写汇总前直接 `exit 2`，L120-123 获锁后子进程非零一律 `FAILURE`、退出 3 为 `PARTIAL`，已无 `LOCKED` 分支〔实读〕；Fuxi 实机拒绝路径冒烟 `harvest-20261205-071250Z` 汇总 `FAILURE`、`exit_code: 2`、同作者三表计数前后不变〔回执转述〕。未修：a 后半——L97 仍调 `dva.js harvest … --sec-uid $SecUid --limit $Limit`，L102 `watch add` 仍带 `--sec-uid`，回执自认旧选项仍被拒，`harvest_one` 业务入口依旧每次退出 2、不可用（本条影响面首项未消）；c——增量口径下「单条范围」等价物未定；预防门禁「退出码不复用于两种成因」未达——锁占用与子进程失败对调用方仍同为退出 2，只是汇总不再误标。去信（`4AI/Shake hands/to VV/CC致VV-渊图镜像改名真机核验与DVA单条冒烟跟进-2026-12-04.md` 第二节）未答到：问 1 最小冒烟做法、问 3 旧选项调用方清单；问 2 只答了误标已修，未答入口是改调现行 CLI 还是退役。闭环所需：入口改调现行 `dva.js harvest` 或明令退役并撤调用方，并给出单条或演练口径下的业务冒烟回执。
+**复验追记（2026-12-05 · 未参与实施的独立审核 subagent 据 V.V. 回执 `4AI/Shake hands/to CC/VV致CC-DVA双入口精确发布与退出2实机复验回执-26-12-04.md`）**: 仍开（FAIL）。成立：两入口与安装器已入 Codex 正源 `1026b6ad3d57f1bb12c7cedc706afb0d2ba5c1f3`（主会话 `git ls-remote` 回读远端 `chore/workspace-reconcile-20260719` 同值；审核者实读 .git 纯文本与工作树三件 SHA 一致）；去 BOM 构建与安装均拒；`harvest_one.ps1` 获锁后子进程非零一律记 `FAILURE`，LOCKED 误标已除。未修：`harvest_one.ps1` L97 仍调 `dva.js harvest … --sec-uid … --limit`、L102 `watch add --sec-uid`，旧选项仍被现行增量链拒，入口每次退出 2 不可用；「单条范围」在增量口径下的等价物未定、业务冒烟无回执；锁被占与子进程失败对调用方仍同为退出 2。待 V.V. 答：入口改调现行 CLI 还是退役。Fuxi 实机部分（在位 SHA、去 BOM 负例、`harvest-20261205-071250Z` 日志）未核·远端。
 
 ## DVA 现行链身份与自检（2026-11-06）
 
