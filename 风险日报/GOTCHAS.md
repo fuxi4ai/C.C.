@@ -684,7 +684,7 @@ CANDIDATES = [
 
 ## [NOTE-20261118-002] 公共库里科创50只有收盘价，没有开高低收：要看 K 线形态的判别算不了
 
-**状态**: 🔄 已修待验（2026-12-04 05:28 PST 合入生产并改班；参数由 Doctor 问答板 1A·2A·3A·4C·5A·6A·7A·8A·9A 裁定，三轮独立复核 PASS_WITH_LIMITS；待首班核对与 Doctor 验收）原：⚠️ 已知风险（未修）
+**状态**: ✅ 已修复（Doctor 2026-12-04 20:5x PST 验收通过 · 依据追记四首班回读：四个价续取到 20261204、`doji_mode=ohlc` 无缺数、成交状态 v0.7 status ok；残留：页面过期提示未实际触发过）（原：🔄 已修待验（2026-12-04 05:28 PST 合入生产并改班；参数由 Doctor 问答板 1A·2A·3A·4C·5A·6A·7A·8A·9A 裁定，三轮独立复核 PASS_WITH_LIMITS；待首班核对与 Doctor 验收）原：⚠️ 已知风险（未修））
 **优先级**: 🟡 中
 **触发场景**: 2026-11-18 温度计迭代提案 v0.4。Doctor 问答板第 9 题定「跌无可跌＝连续缩量小十字星，不创新低」，十字星要用开盘、最高、最低、收盘四个价。
 **硬证据/最小复现**: `Database/Market-Data/market_data.db` 只读实跑（2026-11-18）：`cn_index_daily` 的列是 trade_date、idx_code、close、pct_chg、vol、amount、updated_at，`000688.SH` 共 210 行（2026-01-05 起）；`theme_etf_daily` 也只有 close、pct_chg；项目冻结件 `Projects/Financial/风险日报/ops/inputs/kc50_000688SH_history.csv` 表头是 trade_date、close、pct_chg。带开高低收的只有 `stock_daily`，里面的 `000688.SZ` 是另一只股票，不是科创50指数。
