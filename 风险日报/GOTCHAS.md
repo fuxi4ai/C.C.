@@ -603,6 +603,7 @@ CANDIDATES = [
 ## [ERR-20261116-016] 高位状态一行：独立复核查出留存追加会粘行丢记录、冻结件损坏时拖累三项，另有 16 个变异核验与测试都抓不住
 
 **状态**: 🔄 已修待验（append_live 一项独立复验 PASS；余两项见 TODO 专场）（2026-12-03 未参与实施的独立复验 · PASS_WITH_LIMITS：`temp_history.append_live` 改按字节追加、末字节非换行先补；`test_temp_history` 新测 `Retention.test_missing_final_newline_does_not_glue_records` 实跑 OK，换回备份 `.bak_2026-12-03_append-bytes-newline` 该测 FAIL；限制：未照 `high_states.append_history` 加「写完回读、读不回即报错」）（原：🔄 已修待验（订正后未再送审；订正版经 Doctor 确认于 2026-11-16 23:38 PST 写入工作区，下文「未进工作区」指复核时的首版））
+**等待**: Doctor 另开专场定余两项（同日首建留存只记首条、行情库停更期限 · 2026-12-03 问答板 7A；TODO「风险日报 · 问答板 2026-12-03 挂起的专场五件」①）（复查 2027-01-03）
 **优先级**: 🟡 中
 **触发场景**: 2026-11-16 晚，按 `Projects/Financial/风险日报/docs/2026-11-16-高位状态机制登记.md`（v1.0）在项目外的开发副本上实现页面一行与逐日留存，自验（单测 40 条、端到端 68 项全过）后送独立复核（未参与实施的 subagent，只读，PASS_WITH_LIMITS）。口径、用语、判定字段三项复核均为零差异；下列是失败处理与核验盲区。
 **硬证据/最小复现**: ① 中：`high_states.append_history` 用文本方式追加。留存文件末行完整但缺换行时，新记录粘在上一条后面，两条都读不出，返回值仍是 `appended: True, bad_lines: 0`，构建日志写「新增一条」；末行是写到一半的半行时，当次记录读不出，一天一班时这一天就丢了。② 低：`read_history` 用 `read_text`，文件里夹进非 UTF-8 字节后每次构建都报写入失败，直到人工处理；文件头带 BOM 时首行变坏行、同日会重复写。③ 低到中：冻结件或 `.meta.json` 内容损坏（不是 UTF-8、表头不对、收盘不是数、路径是目录、meta 不是 JSON 或不是对象）时三项都记不可判；登记第 1 节说明第三点只让「获利」不可判。④ 低：`SystemExit` 只在第一次 `H.load` 处接住；让 `States.__init__` 抛 `SystemExit`，构建退出码 1、不写快照与页面。⑤ 低：页面脚本对 `view.items` 里的空值不设防（抛 TypeError，这段脚本在主脚本前部，其后渲染全停）；`cls` 只转义尖括号不转义引号。⑥ 低：`_calc()` 把 `ops/` 插到 `sys.path` 最前并留在构建进程里。⑦ 文档串与注释三处说得偏满：「坏行跳过」不含上面 ①② 两种；「任何失败（…数据陈旧…）都落到不可判」不含行情库整体停更；样式注释「一律墨色，不按状态着色」而实际按状态换了深浅与粗细。⑧ 复核者 90 个变异里单测抓住 66、核验另抓住 8、两边都漏 16：写快照前按三项同时成立把综合档位改成「高危」；页面脚本在三项同时成立时去改综合档位的字或给整行加红底；成立的短标加近红底色与下划线、把某一行 `display:none`；行标里加「见顶预警」「已进综合温度」；短标、解释句不转义；去掉数组判断；模块内失败时日志不带 ⚠；市场时钟不筛成交额；快照里的纪律句改成「已纳入综合温度」；三项都不可判的日子不留存；快照数字只留一位小数；模块里把跟随门槛写成 `3 * 9` 再判一次。
@@ -700,6 +701,8 @@ CANDIDATES = [
 **追记二（2026-12-04 · 同场 · Doctor 问答板裁定后）**: 定稿口径——涨跌 ≤ 1%、振幅 ≤ 3%、实体 ≤ 0.3%、上下影各 ≤ 1.0%，到当日为止连续 3 日；缩量与不创新低沿用提案 3.3；缺数且另三条成立才记不可判。定稿回放：2025 年以来逐日状态仍 0 差异，全史近似口径的 20 日在定稿口径下 0 日。独立复核中由硬证据确认的两处实错（都发生在合入之前，未进生产读数）：① **换模块缺省口径后，没有回头找「谁在调这个模块的回放函数」**——`ops/replay_turnover_state.py`、`ops/replay_thermo_bands.py` 调 `TS.replay` 不传四个价，v0.7 下等于四个价全缺，可判日由 217 变 202、07-20 与 08-31 至 09-02 的状态算错且不报错；已在副本补传。与本库 NOTE-20261118-006（改分子定义没查谁在读）同族。② **给无人值守的班加「直接覆写」取数，没有防回退**——接口只返回一部分行时会 rc=0 把冻结件截短，读方 sha 校验照样通过；已加「新内容必须包住旧文件」的核对，并处理了旧文件断在行中间时的自锁。预防门禁：改一个函数的缺省行为或加必传输入之前，先 `grep` 它的全部调用方（含 ops 下的只读脚本）；整件覆写的取数脚本要么比对旧文件、要么只追加。两处修复经第二轮独立复验；其后的三处小改只经实施者自测。未做：未合入、未改班；「冻结件过期但当日不触发时页面无提示」是否加常驻提示待 Doctor 定。详见 `Projects/Financial/风险日报/docs/2026-12-04-科创50十字星口径-回放对比.md` 第 7 节。
 
 **追记三（2026-12-04 05:28 PST · 同场 · 合入）**: Doctor 经选择窗批「现在合入」「按草案改班」「过期提示加在依据说明里」。成交状态 v0.7 七个文件合入生产目录（既有五个先核对＝已提交版本并备份 `_bak/…bak_2026-12-04_doji-v07`）；`live/refresh-risk-daily/SKILL.md` 加第 1.9 步续取。合入后生产目录单测 109 条 OK、全量 776 条仅两条既有载入错误。合入过程一处差错（未影响读数）：**合入脚本把多个文件名放进一个 shell 变量再 `for f in $FILES`，zsh 不按空格拆分，循环只跑一次且路径不存在——`git diff --quiet HEAD -- "<整串>"` 对不存在的路径返回 0，基线核对空过**；五个既有文件没有覆盖也没有备份，两个新文件先进了生产目录，约一分钟后用数组重做。预防门禁：本机 shell 是 zsh，批量文件一律用数组（`F=(a b); for f in "${F[@]}"`）；核对类命令先断言文件存在（`[[ -f "$f" ]]`）再比。未核：完整构建与页面渲染、定时班沙箱的令牌通道与挂载盘直接覆写；首班为 2026-12-04 09:07 PT。
+
+**追记四（2026-12-04 09:2x PST · 首班回读 · CC 实读，未经独立复核）**: 09:00 PT 正式班 09:13 PT 写盘。① 续取：`ops/inputs/kc50_000688SH_ohlc.csv` 09:07:07 重写，1678 行数据（末行 20261204，开 1408.1597、高 1416.2828、低 1356.6071、收 1361.0836），sha256 前缀 `2b3e697022c3627b` 与 04:35 那份相同（当日行早上已取到，内容未变）。② 读数：`data/turnover_state_history.jsonl` 新增一行，generated「2026-12-05 01:13（北京）」，version v0.7、status ok、成交状态「无」；features `doji_mode=ohlc`、`doji_missing=[]`、`ohlc_last=20261204`、`doji_flags` 三日皆 False——走的是四个价判别，没有退回近似。③ 综合温度 47（区间 [47,47]）。未核：页面上「过期提示」在依据说明里的实际显示（本班未过期，不触发）。余：Doctor 功能验收。
 
 ## [NOTE-20261118-003] `margin_guarantee_ratio.avg_ratio` 有 70 行空值（2014-01-20 至 2015-08-03）：整表读入做数值运算会报错
 
@@ -863,6 +866,7 @@ CANDIDATES = [
 ## [NOTE-20261118-016] AI Tech Alarm 四维度核对：读数全是美国 AI 叙事、没有国产替代；另有标签过期、字段名误导、观察锚陈旧等九处
 
 **状态**: ⚠️ 已知风险（只核对，未修；读数跳动一项见 ERR-20261110-001）
+**等待**: 并入分子系统重做版排期一次做完（2026-12-03 问答板裁；TODO「风险日报 · 问答板 2026-12-03 挂起的专场五件」⑤）（复查 2027-01-03）
 **优先级**: 🟡 中
 **触发场景**: 2026-11-18 Doctor 令「AI项中，点开AI Tech Alarm，仔细核对4个子项」，派未参与的只读子代理逐项核对。
 **硬证据/最小复现**: 四维度（`narrative_score.py` 第 29 至 35 行）：付费需求与变现 52、资本开支与现金回报 60、融资与信用传导 78（关键承压）、交付与物理约束 56；加权平均 63.0，取关键承压维度分为总分 78.0（第 788 至 822 行）；页面、快照 `atoms[tech].ai_dims`、`data/narrative_assessment.json` 三处一致。事件表 49 条、被引 34 条全部是美国主体；「国产、自主、管制、出口、中国」在页面、事件表、评估文件、评分代码里 0 命中。其余：`ai_axes_w` 实为历史五轴权重（`build_risk_daily.py` 第 92 行）；来源标签仍写「2026-11-03 口径」（第 480、726 行）；`ai_kill_history.jsonl` 11-10 一行 82.0 与当班采样结果 61.6 对不上（未核原因）；观察锚页数据停在 2026-09-04、09-05；方法页写被引事件须未过复核期限，评分器对到期事件只加注记不剔除（`narrative_score.py` 第 742 至 753 行），被引事件里 15 条在 11-30 到期。`ai_kill_history.jsonl` 里 11-03 及以前是旧口径（七主题最高优先级），11-04 起是四维度总分，两段不可比。
@@ -1321,6 +1325,7 @@ CANDIDATES = [
 ## [ERR-20261124-002] 模型复核被拒回退时，陈旧标记只进了页面：盘上叙事快照与读数库都看不出「沿用上次评估」（首班回读独立核对查出）
 
 **状态**: 🔄 已修待验（2026-12-04 Doctor 问答板 7A · 以本行为准，取代下方 2026-11-25 那行状态 · **2026-12-03 21:12 PT Doctor 令「先并入正式目录」已合入生产**（4 文件与副本逐字节一致、并入前生产＝备份；合入后补：`mark_snapshot_reused` 写回的原因过 `_no_path` 并截 200 字，与构建器 `ai_stale_reason` 同口径，`ReuseFlag` 加路径用例；全套 33 个测试文件 exit 0、`test_redesign` 60 OK；未参与实施的 subagent 复验 PASS_WITH_LIMITS（限：受影响日子含证据到期、评估满四天，不止复核被拒；剑酒 collect 沿用日 fail-closed 报 NARRATIVE_INVALID、exit 2 不崩）· 待首个沿用日构建回读）· 原在项目外副本 `~/Documents/Claude/临时文件/risk-daily-reuse-flag/new/` 实现：`narrative_score.mark_snapshot_reused` 在盘上叙事快照写 `stale_fallback`/`fallback_note`/`reuse.marker="沿用"`（只在快照即本轮评估时写，分数不动），构建器只在沿用且有分时调用；读数库 `reading_daily` 加 `reused` 列（原子/分子 1·0，综合 NULL，旧行 NULL），`readings_store._migrate` 缺列才 ALTER、幂等；测试 `test_redesign.ReuseFlag` 4 条＋改 `StaleCarry` 一条钉子，副本全套 discover 735 条仅 2 条既有 fomc 载入错（改前 731 条同样 2 条）、`test_narrative_score` 195/0，换回改前代码 1 失败 4 报错，5 个变异全拦下，真库临时拷贝迁移实跑通过、真库 sha 不变）（原：🔄 待修复）
+**等待**: 首个「模型复核被拒、沿用上次评估」的真实定时班，回读读数库 reason/asof 与页面「沿用」角标（事件驱动，无固定日期）（复查 2027-01-03）
 **优先级**: 🟡 中
 **触发**: 2026-11-24 09:08 PT 首班，模型复核两样本被拒（样本 1 缺市场担忧/延续/定价/证伪；样本 2 demand 58→42 超日间限幅 15），构建回退沿用 06:33:57Z 的评估（美国 AI 叙事 65.6）。
 **硬证据**: 页面内嵌 AI 页的 NARRATIVE 为 `stale_fallback=true`、`outlook_stale=true`、带 `fallback_note`；而盘上 `data/narrative_snapshot.json`（17:10:10Z 写）为 `stale_fallback=false`、无 `outlook_stale`/`fallback_note`、仍留旧 outlook。读数库 `reading_daily` 本班 ai 行 `known=1`、`reason`/`asof` 皆 NULL。主页只在 score_line 末尾一句「沿用上次有效评估（本轮待重检）」，分子行「美国 AI 叙事 66」无陈旧标记。
@@ -1627,7 +1632,7 @@ CANDIDATES = [
 
 ## [ERR-20261203-002] 为核对正则 `import build_risk_daily`，模块顶层即整份构建：沙箱断网下跑出降级版并写盘（CC 本场事故）
 
-**状态**: 🔄 已修待验（读数库、留存历史已精确还原；6 个输出文件 Doctor 裁「等 2026-12-04 09:00 PT 正式班覆写」，待回读；导入守卫 2026-12-03 Doctor 批后已加，未参与实施的 subagent 复验 PASS）
+**状态**: ✅ 已修复（未参与实施的审核者代签 · 2026-12-04 · PASS_WITH_LIMITS；证据要点：6 个输出文件 mtime 均为 2026-12-04 09:13 PT（narrative_snapshot 09:13:10），risk_snapshot generated「2026-12-05 01:13（北京）」、composite_temperature 47、composite_range [47,47]，stock_supply/erp_zone/valuation_view 均在且 status ok；latest-envelope generated_at 2026-12-04T17:13:22Z；redesign_history.jsonl 18 行、末行为 12-04 09:13 PT 正式班（composite 46.59、missing []）、无 13:16 行；build_risk_daily.py 第 16–18 行导入守卫在位，`python3 -I test_import_guard.py` 6 条 OK（截短副本跑于临时目录，snapshot mtime 不变）；残留：`data/envelopes/2026-12-03.envelope.json` 仍为事故版（generated_at 2026-12-04T05:16:39Z），原 12-03 正式班版已被覆盖无副本；唯一读者为 envelope_emit.py 的 prev 哈希链，12-04 envelope 的 prev_envelope_sha256 已钉住该事故版（206ceae0…），链自洽、无读其内容的活跃消费者）（原：🔄 已修待验（读数库、留存历史已精确还原；6 个输出文件 Doctor 裁「等 2026-12-04 09:00 PT 正式班覆写」，待回读；导入守卫 2026-12-03 Doctor 批后已加，未参与实施的 subagent 复验 PASS））
 **优先级**: 🟠 高
 **触发**: 2026-12-03 21:16 PT，CC 并入 ERR-20261124-002 后为比对两处 `_no_path` 正则，执行 `python3 -c "import narrative_score, build_risk_daily"`。
 **硬证据**: 该命令输出整份构建日志（「✅ 写出 risk_snapshot.json + risk-daily.html」「读数库: 新写一次 · 累计 67 次构建」「边际变化（重做口径）… 留存 新增一条」）；FRED、Tushare 被沙箱拦下，综合分由 09:10 正式班的 46.9 变为区间 45–74.6，缺股票供给、股权溢价、科创估值·PEG。21:14 后改动：`ai_tech_alarm_tab.html`、`dashboard/risk-daily.html`、`data/{latest-envelope,narrative_snapshot,narrative_digestion,risk_snapshot}.json`、`data/redesign_history.jsonl`、`data/envelopes/2026-12-03.envelope.json`、`Database/风险日报数据库/risk_daily.db`（含自动生成的 `_bak/risk_daily.db.bak_2026-12-04_当日首次写入前`）。无对外推送。
