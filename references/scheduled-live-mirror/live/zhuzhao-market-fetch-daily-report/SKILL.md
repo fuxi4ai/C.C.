@@ -41,7 +41,7 @@ description: 每交易日由九儿增量拉烛照九阴四表行情(theme_etf/us
    - 若 `stock_daily` 本身落后（句芒未就绪，`T_anchor` 未到当日应有交易日），仍照后续 5a 的「句芒未就绪」逻辑处理，不以时钟兜底。
 2. **挂载盘 I/O GOTCHA（必须走 /tmp 副本，2026-06-12 实测直写 commit 必报 disk I/O error）**：
    - 副本根用**当班唯一名**（如 `/tmp/dbroot-YYYYMMDD-HHMM`；固定名跨会话必被 nobody 占位写不进，G-20260728-001），`mkdir -p {根}/Market-Data`；
-   - **副本根六件套（G-20260728-002 扩 · 2026-11-01 ERR-20261008-003 修法）**：① 持公共写锁后用 SQLite backup API 生成 `Market-Data/market_data.db` 一致性快照（不复制 live journal/WAL）② `Market-Data/tushare-cache` 软链到挂载源（只读种子；缺它 populate 会被 G030 守卫拦）③ `行业研究` 软链到挂载源（sync_buy_signals 的 KG 只读源）④ `.env` 以 0600 权限实拷；⑤ `龙鱼-标的分析库` 软链到挂载源（`gen_daily_report` 六维分只读源：`fundamentals_lookup.py` 读 `DATABASE_ROOT/龙鱼-标的分析库/records/`）⑥ `宏观-大宗商品` 软链到挂载源（白泽六维分只读源：`DATABASE_ROOT/宏观-大宗商品/business_breakdown.db`）——**缺 ⑤⑥ 时日报「受益标的」注解会静默回退图谱口径（ERR-20261008-003 实踩）**；
+   - **副本根七件套（G-20260728-002 扩 · 2026-11-01 ERR-20261008-003 修法 · 2026-12-05 ERR-20261125-001 补 ⑦）**：① 持公共写锁后用 SQLite backup API 生成 `Market-Data/market_data.db` 一致性快照（不复制 live journal/WAL）② `Market-Data/tushare-cache` 软链到挂载源（只读种子；缺它 populate 会被 G030 守卫拦）③ `行业研究` 软链到挂载源（sync_buy_signals 的 KG 只读源）④ `.env` 以 0600 权限实拷；⑤ `龙鱼-标的分析库` 软链到挂载源（`gen_daily_report` 六维分只读源：`fundamentals_lookup.py` 读 `DATABASE_ROOT/龙鱼-标的分析库/records/`）⑥ `宏观-大宗商品` 软链到挂载源（白泽六维分只读源：`DATABASE_ROOT/宏观-大宗商品/business_breakdown.db`）⑦ `宏观研究体系` 软链到挂载源（日报宏观惊奇槽只读源：`integration_slots.py` 读 `DATABASE_ROOT/宏观研究体系/EAL/attribution.db`）——**缺 ⑤⑥ 时日报「受益标的」注解会静默回退图谱口径（ERR-20261008-003 实踩）；缺 ⑦ 时宏观惊奇槽显示「无（attribution.db 不可读）」（ERR-20261125-001 实踩）**；
    - 副本上 `PRAGMA integrity_check` 必须 ok（热 journal 会自动回滚）；
    - `export ZZJY_DATABASE_ROOT={根}`（config.py 认这个环境变量）。
 3. 在 `~/Documents/Claude/Projects/Financial/烛照九阴/` 下跑取数脚本（A股三表 --from = 各表 max 日期的次日）：
