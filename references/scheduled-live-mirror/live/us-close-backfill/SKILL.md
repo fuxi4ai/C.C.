@@ -74,7 +74,7 @@ lmx = c.execute("SELECT MAX(trade_date) FROM intl_index_daily "
                 "WHERE kind IN ('overnight','us_stock')").fetchone()[0]
 got = {r[0] for r in c.execute("SELECT code FROM intl_index_daily "
        "WHERE trade_date=? AND kind IN ('overnight','us_stock')", (lmx,))}
-print("美股腿 最新日", lmx, "到齐", sorted(got), "缺", sorted({"NASDAQ","SPCX","NVDA","AVGO","LITE"}-got))
+print("美股腿 最新日", lmx, "到齐", sorted(got), "缺", sorted({"NASDAQ","SOX","SPCX","NVDA","AVGO","LITE"}-got))
 for code in ("US10Y","BRENT","JP_FUT"):
     print("  macro", code, c.execute(
         "SELECT MAX(trade_date) FROM intl_index_daily WHERE code=?", (code,)).fetchone()[0])
@@ -87,7 +87,7 @@ EOF
 
 ## Step 3 · 判定
 
-- **us_anchor 最新日票数 = 19** 且 **美股腿 5 条齐**（`NASDAQ SPCX NVDA AVGO LITE`）→ 合格。
+- **us_anchor 最新日票数 = 19** 且 **美股腿 6 条齐**（`NASDAQ SOX SPCX NVDA AVGO LITE`；SOX 2026-11-19 起加入，与本机 `ops/mac_us_close_backfill.py` 的 `US_LEG_CODES` 一致 · NOTE-20261119-001）→ 合格。
 - **陈旧阈值**：落后 >3 天标 ⚠、>5 天判 ❌。
   正常最大陈旧＝周五收盘+周末＝3 天，叠长假极端 4~5 天。
   ⚠️ 这条是为了堵一个真洞：取数脚本**一票都没取到时仍然退出码 0**，
