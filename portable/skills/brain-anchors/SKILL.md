@@ -17,7 +17,7 @@ description: "Auto-load full project context — or summon a 数灵 by name — 
 | `天工开物` | `Vault/天工开物.md`（设计项目启动咒语） |
 | `渊图` / `行业图谱` | `brain/渊图/architecture/系统概览.md`<br>`brain/渊图/architecture/决策记录.md`<br>`brain/渊图/GOTCHAS.md`<br>`Database/行业研究/CLAUDE.md`（若存在） |
 | `海螺姑娘` / `Conch` | `brain/海螺姑娘/architecture/系统概览.md`<br>`brain/海螺姑娘/architecture/项目概要.md`（若存在）<br>`brain/海螺姑娘/GOTCHAS.md` |
-| `PEC` / `政治经济学` | `brain/PEC/architecture/系统概览.md`<br>`brain/PEC/frameworks/认识论框架.md`（若存在）<br>`brain/PEC/GOTCHAS.md`<br>`Projects/PEC/GOTCHAS.md`（若存在） |
+| `PEC` / `政治经济学` | `brain/PEC/architecture/系统概览.md`<br>`brain/PEC/frameworks/认识论框架.md`（若存在）<br>`brain/PEC/GOTCHAS.md`（全载 · 摘要表，够导航）<br>`Projects/PEC/GOTCHAS.md`（若存在）**不整份加载**：按任务涉及的 G 号在节标题里定位（`grep -nE '^#{2,4} .*G-NN\b' Projects/PEC/GOTCHAS.md`；核心条 G-01 等是 `###` 级），只读该条（2026-12-05 Doctor 问答板 11A：真源近 1900 行，整载吃上下文且易截断） |
 | `十站` | **思考链命令锚（属 PEC · 2026-08-26 立）**：读 `Projects/PEC/frameworks/思考链完整性清单.md`，**先按十站自走一遍再作答**（①事实/②证据/③机制/④双侧/⑤反事实/⑥层次/⑦回路/⑧时间/⑨二阶/⑩终点）。场合分层：快答走 ①+⑩；常规推演全十站；深案全站+自反台账。每站跳过须写明理由；停走判据=下一步不改变方向/量级/可证伪性则停（术本闸 G-12）。 |
 | `审核者` / `复核` / `复审` / `复验` / `独立复核` / `核验` / `审计` / `挑错` / `对拍` / `二审` / `改动面` / `damper` | **纪律锚（改动面纪律 · 属全局、非项目 · 2026-10-02 立）**：出现这些词即读 `brain/.skills/damper/SKILL.md`（十一族 46 例 ＋ §二 相似性分型 ＋ §五 三阶段 ＋ §七 回灌闸）。**三处用途**：① **审核场景自动配给**——派发复核时一并交给审核者，或审核者本人起手加载；② 任何对既有资产的**修复／订正／补正／加固／收口／落地／重判／指针替换**类修改，**动手前**起手加载；③ 改完落盘前按其「改后自核」清单复核。**一句话判据**＝本次修改的『真实改动面』是否等于『被点名的目标面』？超出即已在犯。⚠ **本行系手动兜底路由**：2026-10-02 实测 damper 自身 description **未自动起手**（当日全场带「复核／审核者／复验」等词，实施者全程未自行加载、须人工指派），故挂此处兜底；其 description 改措辞＋重走发布链仍在 TODO。 |
 | `司南` | `brain/司南/architecture/系统概览.md`<br>`brain/司南/方法论概要.md`（若存在）<br>`brain/司南/GOTCHAS.md` |
