@@ -2,7 +2,7 @@
 title: 星空 · GOTCHAS（已知坑 · canonical）
 tags: [星空, gotchas, index]
 created: 2026-07-24
-updated: 2026-11-05
+updated: 2026-12-05
 status: active
 type: resource
 project: 星空
@@ -287,3 +287,28 @@ Doctor 不商业分享 → serif fallback 链精简为 `"TsangerJinKai02", serif
 **建议修法（已被裁否，备选）**: canonical_to_starscape.py 加 `--anchor <json>`（{id: [x,y,z]}）：老节点坐标锁定不动、新节点自由布局——显式锚定而非重跑复现。
 **预防门禁**: ① 刷新前先明确「本次数据是否允许星位变化」——允许则全量重跑（记录新基线）；不允许则必须走锚定（老坐标显式传入），禁止假定重跑能复现旧星位；② 重放/对拍布局必核对 iters 参数（100 非 80）；③ 沙箱 100 轮超时 → 布局类重跑走 Mac 原生或改锚定。
 **来源**: 2026-11-01 星空数据回补场（CC 实跑重放三组对拍 · Doctor 目验报「seed 不是 42」触发考古 · Doctor 裁接受现状）
+
+## [BUG-20261205-001] pec_to_starscape.py 写死构建日 `BUILD_DAY = date(2026, 9, 8)` → PEC 星空「在窗」信号与副标题停在 9 月（PEC 审计 E-02）
+**状态**: 🔄 已修待验（2026-12-05 实施；待未参与实施的审核 subagent 复验）
+**优先级**: 🟡 中
+**触发**: PEC 2026-09-29 全仓审计 E-02；2026-12-05 G-37 专场对账确认 `Projects/星空/tools/pec_to_starscape.py:22` 仍写死；Doctor 问答板 9A 裁「另开星空专场」。
+**硬证据**: 修前消费端 `Projects/PEC/文明基因/展示层/pec-starry-skies.html` 数据段 meta.subtitle＝「… FULL CANONICAL · 2026-09-08」、in_window 信号 9 个（按 [09-08, 10-08] 窗口算，含已过期的 9-30/10-03 中评族）；源图 `pec_graph.json` 的 `_meta.as_of` 已是 2026-12-05。
+**根因**: 构建日作为模块常量写死，只服务首次构建；`compute_signals` ② 在窗判据（next_review 落在 [构建日, +30 天]）与 main 里副标题字面量「2026-09-08」都绑在它上。
+**影响面**: 仅 PEC 星空一页（`pec_to_starscape.py` 一个消费者；其他 `*_to_starscape.py` grep 无 BUILD_DAY）。副作用链：在窗信号决定预测是否「埋点型降标签」（2026-10-10 规则：无信号且只 register 到案例的预测不设星）——构建日一动，P-埋点-05/06 两颗星失去在窗信号、按既有规则降为案例标签（589→587 星）。
+**修法（Doctor 2026-12-05 AskUserQuestion 裁「取源图 as_of」）**: `resolve_build_day()`——`--build-day YYYY-MM-DD` 覆盖优先，否则取输入图 `_meta.as_of`；缺失/格式错/非法日期抛 `BuildDayError`、exit 2（fail-closed，**不回落今天**）；`compute_signals(g, build_day)` 显式传参；副标题改用构建日。备份 `Projects/星空/tools/_bak/pec_to_starscape.py.bak_2026-12-05_e02-buildday`。等价性：新脚本 `--build-day 2026-09-08` 输出与旧脚本逐对象相等（实跑）。
+**消费端落地**: 走「数据段替换」——注入链 `wenming_jiyin_v3_inject.py --base …bak_rebuild_2026-10-07 --fresh-schema <新 schema>` 产出到 $TMPDIR，**只取其 starscape-data 段**换进现页，外壳逐字节保留（理由见下条 NOTE-20261205-002）。回读：subtitle＝2026-12-05、kpis 587/696/元 51/表 44、in_window 3（GE-02、P-IR-P5.b、P-IR-P6，P-IR-P5.b/P-IR-P6 来自「未决」裁定、GE-02 经 registers 一跳传播；所有预测 next_review **首日期**均不在 [12-05, 01-04] 内——P-KR-P1 的 2026-12-31、P-IR-P3 的 2027-01-01 是第二阶段日期，按现行「只看首日期」规则不计）、外壳前后段与旧页逐字节相等、9 段内联脚本 `node --check` 全过。消费端备份 `Projects/PEC/文明基因/展示层/_bak/pec-starry-skies.html.bak_2026-12-05_e02-buildday`。星位全量重排——**原因是本修复本身**：节点集 589→587 触发布局重跑（审核者以 09-08 构建日重放可逐个复现修前星位，说明不是源图变化所致），属 NOTE-20261101-001 已接受现状。随换段一并带入的源图更新：H-15 desc 追加「样本 16 例…」一处（源图 11-16 后的既有更新）。
+**预防门禁**: `python3 pec_to_starscape.py --self-test`（持久化负向测试，失败 exit 1、不用 assert）：① 扫全文件代码（剔除 self_test 函数体、去注释，含 main()）不得有 `build_day = "20xx-` 字面量赋值、 `BUILD_DAY =` 赋值、`date(20xx,` 字面量、副标题写死日期；② 无 _meta / 无 as_of / 格式错 / 非法日期 / 覆盖参数格式错 / `_meta` 非 dict 六例必须抛错；③ as_of 取值与覆盖正确；④ 在窗随构建日移动。故障注入：临时副本分别插回 `BUILD_DAY = date(2026, 9, 8)`、副标题写死「· 2026-09-08」、main 里 `build_day="2026-09-08"` → self-test 均 exit 1（实跑；后两例为审核者指出的初版盲区，已补）。
+**独立复验（2026-12-05 · 未参与实施的审核 subagent）**: PASS_WITH_LIMITS——五项功能主体成立；限制＝自测扫描面漏 main()、`_meta` 为 list 时非干净退出、本条与下条措辞三处，均已由实施方当场修订（低风险事务性批次，一轮即止）。在窗规则「只看首日期」致分阶段复评预测提前掉窗，属方向问题，归 Doctor。
+**未覆盖**: 浏览器渲染级目验（Browser 面板打不开该本地文件）；侧栏「PEC 星空」看板属 Cowork 管理，Code 侧无法推送，需 Doctor 到 Cowork 说「补推看板」。
+**来源**: 2026-12-05 星空 E-02 专场（PEC G-37 剩余项）
+
+## [NOTE-20261205-002] PEC 星空注入链重跑会回退成品页手改配色——10-12 / 11-01 两轮配色只改在成品 html、未回写注入脚本或基底
+**状态**: ⚠️ 已知风险
+**优先级**: 🟡 中
+**触发**: E-02 专场按注入脚本文档用法重跑 `wenming_jiyin_v3_inject.py`，产物与现页逐行对拍（数据段外）。
+**硬证据**: 数据段外 4037 行（前段 510 行相同、后段 3527 行）中 3 处（4 行）差异，全在配色表：现页 `prediction: 0x29B6F6`（10-12 Doctor 裁天蓝）vs 重跑 `0x29C87C`；现页 `hypothesis: 0x2ECC71`（11-01 Doctor 裁翡翠）vs 重跑 `0x7ed321`；一行配色注释。
+**根因**: 10-12 palette 与 11-01 palette_swap / scholar_purewhite 等改动以成品页手术落地（`_bak/pec-starry-skies.html.bak_2026-10-12_palette` 等备份可证），`--base` 指向的 `pec-starry-skies.html.bak_rebuild_2026-10-07` 与注入脚本的 TEMPLATE_DELTAS 不含这些改动——又一例 G-22「载体是独立拷贝」。
+**影响面**: 任何人照注入脚本 docstring 用法整页重建，PEC 星空的预测/假说配色会静默退回旧色。
+**建议修法**: ① 本场已绕开（只换数据段）；② 根治＝把 10-12/11-01 配色回写进注入链（基底或 TEMPLATE_DELTAS）并加「重建页外壳 == 现页外壳」对拍门禁——改注入链属行为变更，归 Doctor 裁是否做。
+**预防门禁**: 刷 PEC 星空数据一律走数据段替换，并对拍外壳前后段逐字节相等；整页重建前先做外壳 diff。
+**来源**: 2026-12-05 星空 E-02 专场（CC 实跑对拍）
