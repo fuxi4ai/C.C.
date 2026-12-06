@@ -289,7 +289,7 @@ Doctor 不商业分享 → serif fallback 链精简为 `"TsangerJinKai02", serif
 **来源**: 2026-11-01 星空数据回补场（CC 实跑重放三组对拍 · Doctor 目验报「seed 不是 42」触发考古 · Doctor 裁接受现状）
 
 ## [BUG-20261205-001] pec_to_starscape.py 写死构建日 `BUILD_DAY = date(2026, 9, 8)` → PEC 星空「在窗」信号与副标题停在 9 月（PEC 审计 E-02）
-**状态**: 🔄 已修待验（2026-12-05 实施；待未参与实施的审核 subagent 复验）
+**状态**: ✅ 已修复（2026-12-05 未参与实施的审核 subagent 独立复验代签 PASS · CC 照录：`pec_to_starscape.py` 构建日取 `_meta.as_of`、缺失/非法 exit 2；`--self-test` exit 0；$TMPDIR 副本四种故障注入 self-test 均 exit 1；消费端 `pec-starry-skies.html` 数据段 2026-12-05 口径，与现脚本重生成 492 共有节点逐字段一致，外壳与修前备份逐字节相等；未做浏览器目验）（原：🔄 已修待验（2026-12-05 实施；待未参与实施的审核 subagent 复验））
 **优先级**: 🟡 中
 **触发**: PEC 2026-09-29 全仓审计 E-02；2026-12-05 G-37 专场对账确认 `Projects/星空/tools/pec_to_starscape.py:22` 仍写死；Doctor 问答板 9A 裁「另开星空专场」。
 **硬证据**: 修前消费端 `Projects/PEC/文明基因/展示层/pec-starry-skies.html` 数据段 meta.subtitle＝「… FULL CANONICAL · 2026-09-08」、in_window 信号 9 个（按 [09-08, 10-08] 窗口算，含已过期的 9-30/10-03 中评族）；源图 `pec_graph.json` 的 `_meta.as_of` 已是 2026-12-05。

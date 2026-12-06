@@ -36,6 +36,7 @@ project: 海螺姑娘
 **根因**: GAI artifact 是**构建管线的产物**，不是真源。真源 = `dashboard/build_asset_dashboard.py`（HTML 模板）+ `data/asset_manifest.json`（数据）。refresh 任务跑 `survey → build_asset_dashboard.py 重建 HTML → update_artifact`，从源头重生，覆盖一切只改在 artifact 上的内容。
 **解决方案**: 两头都补——① `asset_manifest.json` 源加数据（agents/dva_authors/brain/detail_view）；② `build_asset_dashboard.py` 模板加渲染（用已验证 artifact 反推：剥 meta 块、manifest 内容换回 `__MANIFEST__` 占位）；③ 先验证 `cmd_survey` 只就地改 status/freshness、不重建不删别的字段，故源加的字段会被保留。
 **预防措施**: 凡看到 `Artifacts/*/index.html` 想改，先查它有没有 `dashboard/build_*.py` 这类生成器——有就改源（脚本+manifest），别改产物。改 artifact 只能当临时回退。配套通则见 [[通用教训]] G-X27。
+**复发 2026-12-05**（状态：🔄 已修待验）：数据库卡隐藏 id 小字一改（Doctor 令），Code 会话只改了产物 `dashboard/asset-dashboard.html` 并 edit_version 上线，生成器 `build_asset_dashboard.py` 未改；同晚 `optimize_actions.py all PEC` 自动档 rescan 跑 survey→build 重建，改动被冲掉（硬证据：重扫后产物 L365 判断条件回到 `n.kind!=='project'`，生成器 L485 同）。与本条同根——这次被改的是本地产物 HTML，不是 artifact。修法：已在 `build_asset_dashboard.py` L485 补 `&&n.kind!=='database'`（备份 `dashboard/_bak/build_asset_dashboard.py.bak_2026-12-05_db-card-hide-id`），带 rescan 同款 env 重建，产物 update_health=7 / scanned=18 / 改动 1 处命中。预防门禁加一条：`asset-dashboard.html` 本身也是产物，改看板样式只改生成器；hosted-pages.json 里「源 asset-dashboard.html 同步改」这类写法以后不算改源。同族第二次 → 应升格通用教训（G-X27 已有通则，建议在其下追记复发）。
 
 ## [GOTCHA-20260820-002] conch survey brain GOTCHAS 计数闭集关键字误杀未闭条目（假阴性）
 **状态**: ✅ 已修复（✅ 2026-10-23 错题本消化 · 未参与实施的审核 subagent 独立复验落签 · 证据：代码实读+13/13 测试+survey 实跑计数回归）
