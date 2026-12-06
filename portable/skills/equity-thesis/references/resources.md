@@ -11,8 +11,8 @@
 - `wiki/` 是派生导航；核有效节点和 `mapping/_tombstones/` 的合并/删除记录，再回证据。图谱结构合法不证明事实正确，字段更新时间不证明数据期间新鲜。
 - 方法案例：`raw/核实/2026-08-22-曦智光跃验证与订单核实札记.md`、`2026-08-22-华为OCS链核实札记.md`、`2026-08-22-德科立OCS谷歌300台专项核查札记.md`、`2026-08-26-OCS框架层图谱补丁札记.md`、`2026-09-01-盛科51.2T与超节点交换芯片独立核实札记.md`。后四个文件与首个同目录。
 - 案例主节点：`company_Lightelligence`、`product_LightSphereX`、`company_Centec`、`product_Shengke51p2TSwitchChip`；只作为搜索键，先确认仍有效。曦智 wiki 曾滞后于主图，旧盛科产品 ID 已合并；盛科部分数值字段 bn 与正文亿元存在待核冲突，不能自动换算。
-- CC 历史：`/Users/lunarabbit/Documents/AI4ME/龙鱼五力-outputs/曦智科技-产业地位深挖-2026-08-22.md`，以及 `/Users/lunarabbit/Documents/Claude/brain/logs/2026-08/2026-08-22-曦智科技深挖与龙鱼三标的跑分.md`。用来理解旧判断与纠偏，不传承旧价格/市占/目标价。
-- Codex 已完成案例：`/Users/lunarabbit/Documents/Codex/2026-09-10/曦智科技近一周研究/曦智科技近一周投资研究.md`。结论只对当时证据负责，不是新研究的标准答案。
+- CC 历史：`/Users/lunarabbit/Documents/Codex/金融案例研究/archives/龙鱼五力/曦智科技-产业地位深挖-2026-08-22.md`，以及 `/Users/lunarabbit/Documents/Claude/brain/logs/2026-08/2026-08-22-曦智科技深挖与龙鱼三标的跑分.md`。用来理解旧判断与纠偏，不传承旧价格/市占/目标价。
+- Codex 已完成案例：`/Users/lunarabbit/Documents/Codex/金融案例研究/archives/曦智科技近一周研究-20260910/曦智科技近一周投资研究.md`。结论只对当时证据负责，不是新研究的标准答案。
 
 ## 风险日报与风险卡
 
@@ -23,7 +23,7 @@
 
 ## EAL 宏观事件与估值
 
-- 方法入口：`/Users/lunarabbit/Documents/Claude/Projects/Financial/宏观研究体系/EAL/PRODUCT.md` 和 `backtest/VALUATION_WORKFLOW.md`。框架 draft/staging/预注册先验不冒充已验定律。
+- 方法入口：`/Users/lunarabbit/Documents/Claude/Projects/Financial/Event-Attribution-Ledger/PRODUCT.md` 和 `backtest/VALUATION_WORKFLOW.md`。框架 draft/staging/预注册先验不冒充已验定律。
 - 主库：`/Users/lunarabbit/Documents/Database/宏观研究体系/EAL/attribution.db`，SQLite 必须 `file:...?...mode=ro` 连接并设 `PRAGMA query_only=ON`；不得复制生产库后声称当前消费，不运行构建器。
 - 先读取 `v_event_workbench_latest` 的 run_id/as_of_utc/valuation_run_id/pack_json，再按**该 valuation_run_id**读取 valuation_runs。不要拼两个独立 latest。先查询 schema，仅取本次有关事件/机制；不存在 observation 就明说未观察，日常价格刷新不代表研究包刷新。
 - 按需读取 `v_macro_event_facts`、`v_macro_transmission_evidence`、`v_ai_financing_latest`。事件 clock/hypotheses/checkpoints，价格 quote_at/data_date/horizon/inputs/assumptions，预期 kind/period/unit/currency/basis/condition/source_ids 均保留原意。
